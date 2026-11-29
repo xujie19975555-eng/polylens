@@ -701,3 +701,70 @@ test("/api/tax-sample?format=txf returns deterministic V042 TXF without network 
     globalThis.fetch = prevFetch;
   }
 });
+
+test("computeFifoTaxLedger and buildFifoTaxReport compute Schedule D shortTermNetUsdc and longTermNetUsdc without leaking in preview", async () => {
+  const tBuy2025 = Date.UTC(2025, 0, 5, 10, 0, 0) / 1000;
+  const tBuy2026 = Date.UTC(2026, 1, 1, 10, 0, 0) / 1000;
+  const tSell2026 = Date.UTC(2026, 4, 15, 12, 0, 0) / 1000;
+  const tRedeem2026 = Date.UTC(2026, 5, 1, 12, 0, 0) / 1000;
+
+  const activity = [
+    // Long-Term (>365d): +$60.00
+    { type: "TRADE", side: "BUY", token_id: "LT1", size: 100, usdc_size: 40, timestamp: tBuy2025, transaction_hash: "0xlt_buy", title: "LT Gain", outcome: "Yes" },
+    { type: "TRADE", side: "SELL", token_id: "LT1", size: 100, usdc_size: 100, timestamp: tSell2026, transaction_hash: "0xlt_sell", title: "LT Gain", outcome: "Yes" },
+    // Short-Term gain: +$25.00
+    { type: "TRADE", side: "BUY", token_id: "ST1", size: 50, usdc_size: 25, timestamp: tBuy2026, transaction_hash: "0xst1_buy", title: "ST Gain", outcome: "Yes" },
+    { type: "TRADE", side: "SELL", token_id: "ST1", size: 50, usdc_size: 50, timestamp: tSell2026, transaction_hash: "0xst1_sell", title: "ST Gain", outcome: "Yes" },
+    // Short-Term losing REDEEM: -$40.00 -> net short-term = -$15.00
+    { type: "TRADE", side: "BUY", token_id: "ST2", size: 80, usdc_size: 40, timestamp: tBuy2026, transaction_hash: "0xst2_buy", title: "ST Loss", outcome: "No" },
+    { type: "REDEEM", token_id: "ST2", size: 80, usdc_size: 0, timestamp: tRedeem2026, transaction_hash: "0xst2_redeem", title: "ST Loss", outcome: "No" },
+    // Ordinary income REWARD (must NOT be counted in shortTermNetUsdc or longTermNetUsdc)
+    { type: "REWARD", size: 12, usdc_size: 12, timestamp: tRedeem2026, transaction_hash: "0xrew", title: "Liquidity Reward" },
+  ];
+
+  const ledger = computeFifoTaxLedger(activity, { year: "2026" });
+  assert.equal(ledger.shortTermCount, 2);
+  assert.equal(ledger.longTermCount, 1);
+  assert.equal(ledger.shortTermNetUsdc, -15);
+  assert.equal(ledger.longTermNetUsdc, 60);
+  assert.equal(ledger.netRealizedUsdc, 45);
+  assert.equal(ledger.rewardsIncomeUsdc, 12);
+  assert.equal(ledger.netTotalUsdc, 57);
+
+  const w = "0x1111111111111111111111111111111111111111";
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const s = String(url);
+    if (s.includes("/public-profile")) {
+      return new Response(JSON.stringify({ proxyWallet: w, pseudonym: "sched-d" }), { status: 200 });
+    }
+    if (s.includes("/v2/activity")) {
+      return new Response(JSON.stringify({ data: activity, pagination: { next_cursor: "" } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ data: [], pagination: { next_cursor: "" } }), { status: 200 });
+  };
+
+  try {
+    const preview = await buildFifoTaxReport(w, { year: "2026", full: false });
+    assert.equal(preview.tier, "preview");
+    assert.equal("shortTermNetUsdc" in preview, false);
+    assert.equal("longTermNetUsdc" in preview, false);
+
+    const pro = await buildFifoTaxReport(w, { year: "2026", full: true });
+    assert.equal(pro.tier, "pro_tax");
+    assert.equal(pro.shortTermNetUsdc, -15);
+    assert.equal(pro.longTermNetUsdc, 60);
+    assert.equal(pro.shortTermCount, 2);
+    assert.equal(pro.longTermCount, 1);
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+
+  const html = fs.readFileSync(path.join(process.cwd(), "public/tax-export.html"), "utf8");
+  const js = fs.readFileSync(path.join(process.cwd(), "public/tax-export.js"), "utf8");
+  assert.ok(html.includes('id="tax-schedule-d-card"'));
+  assert.ok(html.includes('id="t-st-net"'));
+  assert.ok(html.includes('id="t-lt-net"'));
+  assert.ok(js.includes("data.shortTermNetUsdc"));
+  assert.ok(js.includes("data.longTermNetUsdc"));
+});

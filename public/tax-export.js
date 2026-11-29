@@ -200,6 +200,30 @@ function renderTax(data) {
   if (isPro) {
     $("tax-paywall").classList.add("hidden");
     $("tax-unlocked-bar").classList.remove("hidden");
+    const schedDCard = $("tax-schedule-d-card");
+    if (schedDCard) {
+      schedDCard.classList.remove("hidden");
+      const stNet = Number(data.shortTermNetUsdc ?? 0);
+      const ltNet = Number(data.longTermNetUsdc ?? 0);
+      const stCount = Number(data.shortTermCount ?? 0);
+      const ltCount = Number(data.longTermCount ?? 0);
+      const stEl = $("t-st-net");
+      const ltEl = $("t-lt-net");
+      if (stEl) {
+        stEl.textContent = fmtUsd(stNet, true);
+        stEl.className = `kpi-value ${stNet >= 0 ? "pos" : "neg"}`;
+      }
+      if ($("t-st-count")) {
+        $("t-st-count").textContent = `${stCount} disposal${stCount === 1 ? "" : "s"}`;
+      }
+      if (ltEl) {
+        ltEl.textContent = fmtUsd(ltNet, true);
+        ltEl.className = `kpi-value ${ltNet >= 0 ? "pos" : "neg"}`;
+      }
+      if ($("t-lt-count")) {
+        $("t-lt-count").textContent = `${ltCount} disposal${ltCount === 1 ? "" : "s"}`;
+      }
+    }
     const form8949Btn = $("tax-download-form8949-btn");
     if (form8949Btn) {
       form8949Btn.classList.toggle("hidden", !data.form8949Csv);
@@ -237,6 +261,7 @@ function renderTax(data) {
   } else {
     $("tax-paywall").classList.remove("hidden");
     $("tax-unlocked-bar").classList.add("hidden");
+    $("tax-schedule-d-card")?.classList.add("hidden");
     $("t-locked-note").textContent = `${data.totalEventsCount} total events (${data.lockedRows || 0} rows hidden)`;
     $("tax-tbody").innerHTML =
       (data.sampleEvents || [])

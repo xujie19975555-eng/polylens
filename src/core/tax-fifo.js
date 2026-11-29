@@ -216,6 +216,10 @@ export function computeFifoTaxLedger(rawEvents, { year = "2026" } = {}) {
   let grossGainsUsdc = 0;
   let grossLossesUsdc = 0;
   let rewardsIncomeUsdc = 0;
+  let shortTermNetUsdc = 0;
+  let longTermNetUsdc = 0;
+  let shortTermCount = 0;
+  let longTermCount = 0;
   let winCount = 0;
   let lossCount = 0;
   let rewardCount = 0;
@@ -224,17 +228,27 @@ export function computeFifoTaxLedger(rawEvents, { year = "2026" } = {}) {
     if (ev.kind === "REWARD" || ev.kind === "MAKER_REBATE" || ev.kind === "TAKER_REBATE") {
       rewardsIncomeUsdc += ev.realizedPnlUsdc;
       rewardCount += 1;
-    } else if (ev.realizedPnlUsdc >= 0) {
-      grossGainsUsdc += ev.realizedPnlUsdc;
-      winCount += 1;
     } else {
-      grossLossesUsdc += Math.abs(ev.realizedPnlUsdc);
-      lossCount += 1;
+      if (ev.realizedPnlUsdc >= 0) {
+        grossGainsUsdc += ev.realizedPnlUsdc;
+        winCount += 1;
+      } else {
+        grossLossesUsdc += Math.abs(ev.realizedPnlUsdc);
+        lossCount += 1;
+      }
+      if (ev.holdingTerm === "Long-Term") {
+        longTermNetUsdc += ev.realizedPnlUsdc;
+        longTermCount += 1;
+      } else {
+        shortTermNetUsdc += ev.realizedPnlUsdc;
+        shortTermCount += 1;
+      }
     }
   }
 
   const netRealizedUsdc = grossGainsUsdc - grossLossesUsdc;
   const netTotalUsdc = netRealizedUsdc + rewardsIncomeUsdc;
+  const round2 = (n) => Number(n.toFixed(2)) || 0;
 
   return {
     year: targetYear ?? "all",
@@ -242,14 +256,18 @@ export function computeFifoTaxLedger(rawEvents, { year = "2026" } = {}) {
     winCount,
     lossCount,
     rewardCount,
+    shortTermCount,
+    longTermCount,
     totalEventsCount: ordered.length,
     unknownTimestampCount,
     unmatchedDisposalCount,
-    grossGainsUsdc: Number(grossGainsUsdc.toFixed(2)),
-    grossLossesUsdc: Number(grossLossesUsdc.toFixed(2)),
-    netRealizedUsdc: Number(netRealizedUsdc.toFixed(2)),
-    rewardsIncomeUsdc: Number(rewardsIncomeUsdc.toFixed(2)),
-    netTotalUsdc: Number(netTotalUsdc.toFixed(2)),
+    grossGainsUsdc: round2(grossGainsUsdc),
+    grossLossesUsdc: round2(grossLossesUsdc),
+    netRealizedUsdc: round2(netRealizedUsdc),
+    shortTermNetUsdc: round2(shortTermNetUsdc),
+    longTermNetUsdc: round2(longTermNetUsdc),
+    rewardsIncomeUsdc: round2(rewardsIncomeUsdc),
+    netTotalUsdc: round2(netTotalUsdc),
     events: ordered,
   };
 }
@@ -633,6 +651,10 @@ export async function buildFifoTaxReport(addressOrAddresses, { year = "2026", fu
     grossGainsUsdc: ledger.grossGainsUsdc,
     grossLossesUsdc: ledger.grossLossesUsdc,
     netRealizedUsdc: ledger.netRealizedUsdc,
+    shortTermNetUsdc: ledger.shortTermNetUsdc,
+    longTermNetUsdc: ledger.longTermNetUsdc,
+    shortTermCount: ledger.shortTermCount,
+    longTermCount: ledger.longTermCount,
     rewardsIncomeUsdc: ledger.rewardsIncomeUsdc,
     netTotalUsdc: ledger.netTotalUsdc,
     events: ledger.events,
