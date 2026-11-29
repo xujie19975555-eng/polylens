@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-11-29 — v3.6.1 Schedule D Short-Term vs Long-Term Subtotals
+- **FIFO Tax Ledger & Report (`src/core/tax-fifo.js`):**
+  - Updated `computeFifoTaxLedger` to compute `shortTermNetUsdc`, `longTermNetUsdc`, `shortTermCount`, and `longTermCount` across capital disposals (excluding ordinary-income `REWARD`/`MAKER_REBATE`/`TAKER_REBATE`).
+  - Exposed Schedule D subtotals in `buildFifoTaxReport(..., { full: true })` (`pro_tax` tier only, keeping `/api/tax-preview` amounts redacted).
+- **Tax Export UI & Tests (`public/tax-export.html`, `public/tax-export.js`, `tests/v3-security-tax.test.mjs`):**
+  - Added `#tax-schedule-d-card` displaying Part I (Short-Term ≤ 1 yr) and Part II (Long-Term > 1 yr) net USDC subtotals and disposal counts after payment unlock, plus offline unit test coverage (`57/57` passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-11-29.md`, `ops/drafts/2026-11-29.md`):**
+  - Shipped commit `eb21bff` to `origin main`, verified `verify-live.mjs --expect-head` (`9/9` passed).
+  - Marked `schedule-d-term-totals` as `done` and added `polymarket-coinledger-awaken-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-11-28 — v3.6.0 TurboTax Desktop TXF (V042) Export & Sample
 - **TurboTax TXF Engine (`src/core/tax-fifo.js`, `src/core/handlers.js`):**
   - Exported `buildTurboTaxTxf` emitting V042 TXF capital-gain/loss records (`N711`/`N713` for Form 8949 basis not reported to IRS by default, or `N321`/`N323` when `basisReported: true`), placing cost basis before proceeds, formatting `DVarious` for multi-lot sales, preserving `$0.00` losing redemptions, excluding ordinary-income `REWARD`/rebates, and sanitizing `^`/newlines.
