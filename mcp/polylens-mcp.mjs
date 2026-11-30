@@ -42,6 +42,23 @@ const TOOLS = [
     },
   },
   {
+    name: "preview_polymarket_tax_events",
+    description:
+      "Read-only preview of Polymarket FIFO realized tax events (sampleEvents, win/loss/reward counts, lockedRows) for 1-5 comma-separated 0x addresses via /api/tax-preview, with direct routing to /tax-export (Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax TXF) and free /api/tax-sample URLs.",
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: "object",
+      properties: {
+        address: {
+          type: "string",
+          description: "42-character 0x EVM/proxy wallet address, or up to 5 comma-separated 0x addresses for bundle preview",
+        },
+        year: { type: "string", description: "Tax year such as 2026, 2025, or all (default 2026)" },
+      },
+      required: ["address"],
+    },
+  },
+  {
     name: "get_hyperliquid_funding_arbs",
     description:
       "Fetch live Hyperliquid perpetual markets ranked by extreme annualized funding-rate APR for delta-neutral funding arbitrage.",
@@ -86,6 +103,55 @@ async function executeTool(name, args = {}) {
     case "get_polymarket_tax_preview": {
       const year = encodeURIComponent(args.year || "2026");
       return callApi(`/api/tax-preview?address=${encodeURIComponent(args.address || "")}&year=${year}`);
+    }
+    case "preview_polymarket_tax_events": {
+      const rawAddress = String(args.address || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(",");
+      if (!rawAddress) {
+        throw new Error("address is required (one 0x wallet or up to 5 comma-separated 0x wallets)");
+      }
+      const year = String(args.year || "2026").trim() || "2026";
+      const rawJson = await callApi(
+        `/api/tax-preview?address=${encodeURIComponent(rawAddress)}&year=${encodeURIComponent(year)}`
+      );
+      let preview;
+      try {
+        preview = JSON.parse(rawJson);
+      } catch {
+        return rawJson;
+      }
+      const targetWallet = preview.inputAddress || rawAddress;
+      const taxExportUrl = `${API_BASE}/tax-export?w=${encodeURIComponent(targetWallet)}`;
+      const priceUsdc = preview.priceUsdc ?? (preview.isBundle ? 15 : 7);
+      const lockedRows = Number(preview.lockedRows || 0);
+      const totalEvents = Number(preview.totalEventsCount || 0);
+      return JSON.stringify(
+        {
+          ...preview,
+          taxExportUrl,
+          sampleCsvUrls: {
+            koinly: `${API_BASE}/api/tax-sample?format=koinly`,
+            form8949: `${API_BASE}/api/tax-sample?format=form8949`,
+            coinledger: `${API_BASE}/api/tax-sample?format=coinledger`,
+            awaken: `${API_BASE}/api/tax-sample?format=awaken`,
+            txf: `${API_BASE}/api/tax-sample?format=txf`,
+          },
+          supportedFormats: [
+            "Koinly CSV",
+            "IRS Form 8949 CSV",
+            "CoinLedger CSV",
+            "Awaken CSV",
+            "TurboTax Desktop V042 TXF",
+            "Detailed FIFO Ledger CSV",
+          ],
+          routingNote: `Found ${totalEvents} ${year} FIFO tax events (${lockedRows} full rows locked). Inspect free 4-row samples at sampleCsvUrls or unlock all 6 formats (${priceUsdc} USDC) at ${taxExportUrl}`,
+        },
+        null,
+        2
+      );
     }
     case "get_hyperliquid_funding_arbs": {
       const minVol = Number(args.minVol || 500000);

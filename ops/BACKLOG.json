@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29",
+  "updatedAt": "2026-11-30",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -241,11 +241,10 @@
       "id": "polymarket-csv-mcp-tool",
       "title": "Add free preview_polymarket_tax_events tool to polylens-mcp npm package",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "growth",
       "ownerFiles": [
-        "mcp/server.mjs",
-        "mcp-publish/server.mjs",
+        "mcp/polylens-mcp.mjs",
         "tests/v2.test.mjs"
       ],
       "acceptanceCriteria": "Expose read-only preview_polymarket_tax_events tool calling /api/tax-preview so MCP AI agents route Polymarket tax queries directly to /tax-export.",
@@ -324,6 +323,22 @@
       ],
       "acceptanceCriteria": "Serve /polymarket-coinledger-awaken-tax explaining CoinLedger Universal CSV and Awaken Perpetuals CSV import steps with sample links and CTA to /tax-export, indexed in sitemap.xml and llms.txt.",
       "revenueHypothesis": "Captures US traders searching how to import Polymarket trades into CoinLedger or Awaken Tax without missing $0 losses."
+    },
+    {
+      "id": "polymarket-koinly-zero-basis-seo",
+      "title": "Publish /polymarket-koinly-missing-purchase-history SEO troubleshooting guide",
+      "priority": "P2",
+      "status": "ready",
+      "category": "seo",
+      "ownerFiles": [
+        "public/polymarket-koinly-missing-purchase-history.html",
+        "public/sitemap.xml",
+        "public/llms.txt",
+        "index.js",
+        "vercel.json"
+      ],
+      "acceptanceCriteria": "Serve /polymarket-koinly-missing-purchase-history explaining why Polygon ERC-1155 CTF redemptions trigger Koinly missing-purchase-history and $0 cost-basis errors, with CTA to /tax-export and /api/tax-sample?format=koinly.",
+      "revenueHypothesis": "Captures high-intent Koinly troubleshooting searches from frustrated Polymarket filers ready to pay 7 USDC."
     },
     {
       "id": "custom-domain-dns-setup",
