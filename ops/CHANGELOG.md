@@ -1,5 +1,15 @@
 # PolyLens Changelog
 
+## 2026-11-30 — v3.6.2 MCP `preview_polymarket_tax_events` Tool
+- **MCP Server (`mcp/polylens-mcp.mjs`, synced locally to `mcp-publish/`):**
+  - Added read-only `preview_polymarket_tax_events` tool (`annotations.readOnlyHint: true`) accepting 1–5 comma-separated 0x addresses and `year` (default `2026`), querying `/api/tax-preview` and enriching the payload with `taxExportUrl` (`/tax-export?w=...`), all 5 `/api/tax-sample` URLs (`koinly`, `form8949`, `coinledger`, `awaken`, `txf`), `supportedFormats`, and a concise `routingNote`.
+- **Tests (`tests/v2.test.mjs`):**
+  - Updated stdio `tools/list` assertion to verify all 6 tools and added an offline local HTTP mock test verifying `preview_polymarket_tax_events` `/api/tax-preview` forwarding, `/tax-export` routing, and HTTP 400 error propagation (`58/58` passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-11-30.md`, `ops/drafts/2026-11-30.md`):**
+  - Shipped commit `519f8b3` to `origin main`, verified `verify-live.mjs --expect-head` (`9/9` passed).
+  - Marked `polymarket-csv-mcp-tool` as `done` and added `polymarket-koinly-zero-basis-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned 0 verifiable post IDs (with Query 3 returning `no summary returned from GenerateContent`, stopped cleanly without retry; `Q&A Queue: None today.`).
+
 ## 2026-11-29 — v3.6.1 Schedule D Short-Term vs Long-Term Subtotals
 - **FIFO Tax Ledger & Report (`src/core/tax-fifo.js`):**
   - Updated `computeFifoTaxLedger` to compute `shortTermNetUsdc`, `longTermNetUsdc`, `shortTermCount`, and `longTermCount` across capital disposals (excluding ordinary-income `REWARD`/`MAKER_REBATE`/`TAKER_REBATE`).
