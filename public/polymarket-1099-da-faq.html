@@ -56,7 +56,7 @@
         "name": "How can I export a Koinly or Form 8949 FIFO CSV for my Polymarket wallet?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Use PolyLens Tax Export (/tax-export) to preview your wallet's taxable events free, inspect zero-network sample CSVs (/api/tax-sample), and unlock Koinly, Form 8949, CoinLedger, Awaken, and detailed ledger CSVs for 7 USDC (single wallet) or 15 USDC (up to 5 wallets)."
+          "text": "Use PolyLens Tax Export (/tax-export) to preview your wallet's taxable events free, inspect zero-network sample CSVs (/api/tax-sample), and unlock Koinly, Form 8949, CoinLedger, Awaken, TurboTax TXF, Harvest Sheet, and detailed ledger CSVs for 15 USDC (single wallet) or 29 USDC (up to 5 wallets)."
         }
       }
     ]
@@ -78,7 +78,7 @@
         <a href="/polymarket-tax-csv-koinly" class="nav-btn" style="text-decoration:none;">Koinly Guide</a>
         <a href="/polymarket-form-8949-tax" class="nav-btn" style="text-decoration:none;">Form 8949 Guide</a>
         <a href="/polymarket-tax-loss-harvesting" class="nav-btn" style="text-decoration:none;">Tax-Loss Harvesting</a>
-        <a href="/tax-export" class="nav-btn active" style="text-decoration:none;">2026 Tax CSV (7 USDC)</a>
+        <a href="/tax-export" class="nav-btn active" style="text-decoration:none;">2026 Tax CSV (15 USDC)</a>
       </nav>
     </div>
   </header>
@@ -116,7 +116,7 @@
         <h2>Q3. How do Koinly, CoinLedger, Awaken, and Form 8949 handle Polymarket?</h2>
         <ul>
           <li><strong>Why raw Polygon sync fails:</strong> Direct wallet syncs misclassify ERC-1155 shares, assign $0 cost basis to winning redemptions, and omit $0 losing expirations.</li>
-          <li><strong>PolyLens FIFO CSV fix:</strong> Chronologically matches every <code>BUY</code> lot per market outcome, preserves losing <code>REDEEM</code>s, separates liquidity <code>REWARD</code>s, and supports <strong>7 USDC</strong> single-wallet or <strong>15 USDC</strong> up-to-5-wallet bundle export (<a href="/polymarket-form-8949-tax" style="color:var(--accent-2);">Form 8949 setup</a> · <a href="/polymarket-tax-csv-koinly" style="color:var(--accent-2);">Koinly setup</a>).</li>
+          <li><strong>PolyLens FIFO CSV fix:</strong> Chronologically matches every <code>BUY</code> lot per market outcome, preserves losing <code>REDEEM</code>s, separates liquidity <code>REWARD</code>s, and supports <strong>15 USDC</strong> single-wallet or <strong>29 USDC</strong> up-to-5-wallet bundle export (<a href="/polymarket-form-8949-tax" style="color:var(--accent-2);">Form 8949 setup</a> · <a href="/polymarket-tax-csv-koinly" style="color:var(--accent-2);">Koinly setup</a>).</li>
         </ul>
         <p class="small muted">
           Disclaimer: PolyLens provides informational FIFO activity exports and is not tax, accounting, or legal advice.

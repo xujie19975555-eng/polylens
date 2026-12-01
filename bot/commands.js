@@ -101,7 +101,7 @@ export async function handleBotCommand(chatId, rawText, store, deps = {}) {
       "/unwatch <0xWallet-or-slug> — Remove an alert",
       "/list — View active alerts",
       "",
-      "2026 FIFO Tax CSV (7 USDC): https://polylens-zeta.vercel.app/tax-export",
+      "2026 FIFO Tax CSV (15 USDC): https://polylens-zeta.vercel.app/tax-export",
     ].join("\n");
   }
 
@@ -121,7 +121,7 @@ export async function handleBotCommand(chatId, rawText, store, deps = {}) {
         ? `Unclaimed Redeemable: ${fmtUsd(s.redeemableValue)} (${s.redeemableCount} positions)`
         : "",
       `Free web report: https://polylens-zeta.vercel.app/?w=${s.address}`,
-      `2026 Tax CSV (7 USDC): https://polylens-zeta.vercel.app/tax-export?w=${s.address}`,
+      `2026 Tax CSV (15 USDC): https://polylens-zeta.vercel.app/tax-export?w=${s.address}`,
       `Free Koinly sample CSV: https://polylens-zeta.vercel.app/api/tax-sample?format=koinly`,
     ]
       .filter(Boolean)
@@ -166,7 +166,7 @@ export async function handleBotCommand(chatId, rawText, store, deps = {}) {
       lastTs: nowSec,
     });
     store.save();
-    const taxLink = `2026 Tax CSV (7 USDC): https://polylens-zeta.vercel.app/tax-export?w=${proxyAddr}`;
+    const taxLink = `2026 Tax CSV (15 USDC): https://polylens-zeta.vercel.app/tax-export?w=${proxyAddr}`;
     return proxyAddr !== inputAddr
       ? `Watching whale ${label} (resolved EOA ${inputAddr.slice(0, 8)}... -> Proxy ${proxyAddr}).\n${taxLink}`
       : `Watching whale ${label} (${proxyAddr}). You'll get alerts on new trades.\n${taxLink}`;

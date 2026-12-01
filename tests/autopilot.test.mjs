@@ -237,7 +237,7 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
   assertSampleCsv("Description of Property,Date Acquired,Date Sold or Disposed,Proceeds (USD)\n", "form8949");
   assert.throws(() => assertSampleCsv("bad,header", "koinly"), /unexpected header/);
 
-  assertTaxExport402(402, { error: "payment_required" });
+  assertTaxExport402(402, { error: "payment_required", priceUsdc: 15 });
   assert.throws(() => assertTaxExport402(200, {}), /expected HTTP 402/);
 
   const okFetch = async (url) => {
@@ -250,15 +250,15 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
       return new Response("Description of Property,Date Acquired,Date Sold or Disposed\n", { status: 200 });
     }
     if (url.includes("/api/tax-export")) {
-      return new Response(JSON.stringify({ error: "payment_required" }), { status: 402 });
+      return new Response(JSON.stringify({ error: "payment_required", priceUsdc: 15 }), { status: 402 });
     }
     return new Response("<html>ok</html>", { status: 200 });
   };
 
   const passSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: okFetch });
   assert.equal(passSummary.ok, true);
-  assert.equal(passSummary.passed, 9);
-  assert.equal(passSummary.total, 9);
+  assert.equal(passSummary.passed, 12);
+  assert.equal(passSummary.total, 12);
 
   const badFetch = async (url) => {
     if (url.includes("/api/metrics")) return new Response(JSON.stringify({ backend: "unconfigured" }), { status: 200 });
@@ -266,7 +266,7 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
   };
   const failSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: badFetch });
   assert.equal(failSummary.ok, false);
-  assert.equal(failSummary.passed, 8);
+  assert.equal(failSummary.passed, 11);
 });
 
 test("buildXDrafts enforces <=255 char main tweet and includes tax-export + wallet URLs in reply", () => {
@@ -296,7 +296,7 @@ test("buildXDrafts enforces <=255 char main tweet and includes tax-export + wall
   assert.ok(md.includes("## Main Tweet"));
   assert.ok(md.includes("## Reddit Troubleshooting Draft"));
   assert.equal(liveDrafts.redditDraft.includes("http"), false);
-  assert.equal(liveDrafts.redditDraft.includes("7 USDC"), false);
+  assert.equal(liveDrafts.redditDraft.includes("15 USDC"), false);
 });
 
 test("daily angle rotation, hl-poly-macro draft, and ops/published-log.json deduplication", () => {
@@ -657,7 +657,7 @@ test("waitForCommitSha and runVerifyChecks handle stale SHA retries and timeout 
       return new Response("Description of Property,Date Acquired,Date Sold or Disposed\n", { status: 200 });
     }
     if (url.includes("/api/tax-export")) {
-      return new Response(JSON.stringify({ error: "payment_required" }), { status: 402 });
+      return new Response(JSON.stringify({ error: "payment_required", priceUsdc: 15 }), { status: 402 });
     }
     return new Response("<html>ok</html>", { status: 200 });
   };
@@ -671,7 +671,7 @@ test("waitForCommitSha and runVerifyChecks handle stale SHA retries and timeout 
     sleepImpl: async () => {},
   });
   assert.equal(okRes.ok, true);
-  assert.equal(okRes.passed, 9);
+  assert.equal(okRes.passed, 12);
   assert.equal(healthCalls, 3);
 
   const staleFetch = async () =>

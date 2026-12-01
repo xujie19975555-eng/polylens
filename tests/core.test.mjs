@@ -88,7 +88,7 @@ test("infers categories and builds valid CSV", () => {
   assert.ok(csv.includes("54.75"));
 });
 
-test("health manifest exposes v3.0.0 treasury and tax-export", async () => {
+test("health manifest exposes v3.2.0 treasury and tax-export", async () => {
   const resp = await handleApiRequest({
     pathname: "/api/health",
     searchParams: new URLSearchParams(),
@@ -97,14 +97,14 @@ test("health manifest exposes v3.0.0 treasury and tax-export", async () => {
   });
   assert.equal(resp.status, 200);
   const data = JSON.parse(resp.body);
-  assert.equal(data.version, "3.0.0");
+  assert.equal(data.version, "3.2.0");
   assert.equal(data.treasury, TREASURY_ADDRESS);
   assert.ok(data.endpoints.some((e) => e.path.includes("/api/tax-export")));
   const payPayload = buildPaymentRequiredResponse({
     resource: "/api/tax-export",
     description: "test",
-    priceUsdc: 7,
-    priceAtomic: 7_000_000n,
+    priceUsdc: 15,
+    priceAtomic: 15_000_000n,
   });
   assert.equal(payPayload.payTo, TREASURY_ADDRESS);
   assert.equal(payPayload.accepts.length, 3);

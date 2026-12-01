@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polymarket Tax Export for CoinLedger &amp; Awaken Tax (2026 FIFO CSV) — PolyLens</title>
+  <meta name="description" content="Download ready-to-import CoinLedger and Awaken Tax FIFO CSVs for Polymarket prediction market buys, sells, and CTF redemptions." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/polymarket-coinledger-awaken-tax" />
+  <meta property="og:title" content="Polymarket CSV Guide for CoinLedger &amp; Awaken Tax (2026)" />
+  <meta property="og:description" content="Avoid DeFi ERC-1155 parsing errors in CoinLedger and Awaken Tax with exact Polymarket FIFO cost-basis spreadsheets." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">COINLEDGER &amp; AWAKEN</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/polymarket-tax-csv-koinly" class="nav-btn" style="text-decoration:none;">Koinly Guide</a>
+        <a href="/polymarket-turbotax-txf" class="nav-btn" style="text-decoration:none;">TurboTax TXF</a>
+        <a href="/tax-export" class="nav-btn active" style="text-decoration:none;">2026 Tax CSV (15 USDC)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">CoinLedger CSV · Awaken Tax CSV · Polygon CTF FIFO Reconstruction</div>
+        <h1>Importing <span class="gradient-text">Polymarket</span> History Into CoinLedger &amp; Awaken Tax</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          CoinLedger and Awaken Tax struggle when syncing Polymarket proxy contracts directly because conditional share IDs lack fiat oracle feeds. PolyLens pre-computes every FIFO lot in USDC and outputs native CSVs for both platforms in one click.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Scan Your Wallet Free →</a>
+          <a href="/api/tax-sample?format=coinledger" download="polylens-sample-coinledger.csv" class="btn-secondary" style="text-decoration:none;">Sample CoinLedger CSV</a>
+          <a href="/api/tax-sample?format=awaken" download="polylens-sample-awaken.csv" class="btn-secondary" style="text-decoration:none;">Sample Awaken CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. Native CSV Templates for CoinLedger &amp; Awaken Tax</h2>
+        <ul>
+          <li><strong>CoinLedger Universal Manual CSV:</strong> Exports exact <code>Date (UTC)</code> (<code>MM/DD/YYYY HH:mm:ss</code>), <code>Platform</code>, <code>Asset Sent</code>, <code>Amount Sent</code>, <code>Asset Received</code>, <code>Amount Received</code>, <code>Fee</code>, and <code>Type</code> (<code>Trade</code> or <code>Income</code>).</li>
+          <li><strong>Awaken Tax Standard CSV:</strong> Formats chronological rows using <code>MM/DD/YYYY HH:mm:ss</code> UTC timestamps, <code>Receive/Sent Quantity &amp; Currency</code>, <code>Fee</code>, <code>Transaction Hash</code>, and exact Polymarket tags (<code>trade</code>, <code>income</code>, <code>loss</code>).</li>
+          <li><strong>Zero manual Excel cleanup:</strong> Download the free sample files above to inspect headers and row formatting in CoinLedger or Awaken before paying.</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. One-Time Unlock Includes All 8 Tax Deliverables</h2>
+        <p>
+          For <strong>15 USDC</strong> (single wallet) or <strong>29 USDC</strong> (2–5 wallet bundle), payable directly on Polygon USDC.e, Polygon native USDC, or Base USDC without KYC or recurring subscriptions, you unlock:
+        </p>
+        <ul>
+          <li>CoinLedger CSV, Awaken Tax CSV, Koinly Custom CSV, IRS Form 8949 CSV, and TurboTax <code>.txf</code></li>
+          <li>Pre-Dec 31 Tax-Loss Harvest Scanner CSV listing underwater open positions</li>
+          <li>Accountant CPA Summary TXT + Detailed FIFO Transaction Ledger CSV</li>
+        </ul>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Preview Realized PnL &amp; Harvest Free →</a>
+          <a href="/polymarket-koinly-missing-purchase-history" class="btn-secondary" style="text-decoration:none;">Koinly Basis Fix</a>
+          <a href="/polymarket-1099-da-faq" class="btn-ghost" style="text-decoration:none;">2026 Form 1099-DA FAQ</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

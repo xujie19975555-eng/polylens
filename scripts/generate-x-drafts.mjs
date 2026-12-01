@@ -116,7 +116,7 @@ export function buildXDrafts({
 
   const replyLines = [
     `Free Polymarket FIFO tax scan + free Koinly sample CSV (no signup): `,
-    `Tax Export (7 USDC single / 15 USDC 5-wallet bundle — Koinly, Form 8949, CoinLedger, Awaken): ${resolvedTaxUrl} `,
+    `Tax Export (15 USDC single / 29 USDC 5-wallet bundle — Koinly, Form 8949, CoinLedger, Awaken, TurboTax TXF): ${resolvedTaxUrl} `,
     `Sample CSV: ${sampleUrl} `,
     `Wallet audit: ${resolvedWalletUrl} `,
   ];

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Fix Koinly "Missing Purchase History" for Polymarket (2026 FIFO Guide) — PolyLens</title>
+  <meta name="description" content="Fix Koinly Missing Purchase History and zero-cost-basis errors on Polymarket ERC-1155 redemptions using chronological /v2/activity FIFO CSVs." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/polymarket-koinly-missing-purchase-history" />
+  <meta property="og:title" content="Fix Koinly Missing Purchase History for Polymarket Trades" />
+  <meta property="og:description" content="Stop paying tax on gross Polymarket payouts. Match CTF BUY, SPLIT, MERGE, and $0 REDEEM lots chronologically in Koinly." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">KOINLY FIX</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/polymarket-tax-csv-koinly" class="nav-btn" style="text-decoration:none;">Koinly Guide</a>
+        <a href="/polymarket-turbotax-txf" class="nav-btn" style="text-decoration:none;">TurboTax TXF</a>
+        <a href="/tax-export" class="nav-btn active" style="text-decoration:none;">2026 Tax CSV (15 USDC)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Koinly Polymarket Error · Zero Cost Basis · Missing Purchase History Fix</div>
+        <h1>How to Fix Koinly <span class="gradient-text">"Missing Purchase History"</span> on Polymarket</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Connecting a raw Polygon wallet to Koinly triggers <em>Missing Purchase History</em> warnings whenever Conditional Token Framework (CTF) contracts burn ERC-1155 outcome shares and mint USDC.e. Here is why it happens and how to replace broken syncs with a clean FIFO ledger.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Preview Realized PnL Free →</a>
+          <a href="/api/tax-sample?format=koinly" download="polylens-sample-koinly.csv" class="btn-secondary" style="text-decoration:none;">Download Sample Koinly CSV</a>
+          <a href="/polymarket-tax-csv-koinly" class="nav-btn" style="text-decoration:none;">Full Koinly Import Guide →</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. Why Koinly Flags Polymarket Redemptions as Missing Cost Basis</h2>
+        <ul>
+          <li><strong>Proxy wallet indirection:</strong> Polymarket executes orders through a Gnosis Safe / Magic proxy contract while USDC enters from an EOA or bridge. Raw Polygon APIs cannot pair the original CLOB fill with the CTF contract payout.</li>
+          <li><strong>ERC-1155 token IDs lack market pricing:</strong> Koinly cannot value arbitrary YES/NO conditional token IDs during intermediate <code>SPLIT</code> or <code>MERGE</code> steps, leaving orphan deposits with a <code>$0.00</code> acquisition cost.</li>
+          <li><strong>Double-taxation on gross payouts:</strong> If you bet $800 at 80¢ and redeem $1,000, a missing-cost-basis deposit taxes the full $1,000 instead of your true $200 net gain—and omits losing positions completely.</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. The Clean Fix: Realized Gain Custom CSV Instead of Raw Polygon Sync</h2>
+        <p>
+          PolyLens pulls your chronological <code>/v2/activity</code> feed across buys, sells, splits, merges, redemptions, and rewards, matches every USDC lot via FIFO, and outputs Koinly's official <code>realized gain</code> Custom CSV schema:
+        </p>
+        <div class="code-sample">Koinly Date,Amount,Currency,Label,Description,TxHash
+2026-11-18 14:22:09,200.00,USDC,realized gain,"REDEEM: Election Outcome (Yes)",0x91fa...2e11
+2026-11-20 03:11:45,-450.00,USDC,realized gain,"REDEEM: Fed Rate Cut (No)",0x44bc...8c02</div>
+        <ul>
+          <li><strong>Negative realized losses preserved:</strong> Settled losing positions are exported as negative USDC <code>realized gain</code> rows so Koinly deducts them automatically.</li>
+          <li><strong>No duplicate Polymarket proxy transactions:</strong> Create a dedicated <em>Polymarket FIFO</em> Custom Wallet in Koinly and tag raw CTF redemption deposits in your Polygon wallet as ignored transfers (or import Polymarket exclusively via PolyLens CSV).</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Three-Step Verification Checklist Before Paying</h2>
+        <ol>
+          <li>Run a free scan on <a href="/tax-export" style="color:var(--accent-2);">PolyLens 2026 Tax Export</a> to see your realized gain/loss totals, Schedule D Short/Long-Term split, and Pre-Dec 31 Tax-Loss Harvest opportunities before spending anything.</li>
+          <li>Download the <a href="/api/tax-sample?format=koinly" download="polylens-sample-koinly.csv" style="color:var(--accent-2);">free sample Koinly CSV</a> and test-import it into a throwaway Koinly Custom Wallet to confirm 0 errors.</li>
+          <li>Unlock all 8 export files (Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax TXF, Harvest Sheet, Accountant Summary, Detailed Ledger) for <strong>15 USDC</strong> (1 wallet) or <strong>29 USDC</strong> (2–5 wallet bundle) on Polygon USDC.e / Base USDC.</li>
+        </ol>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Scan Your Wallet Free →</a>
+          <a href="/polymarket-turbotax-txf" class="btn-secondary" style="text-decoration:none;">TurboTax TXF Guide</a>
+          <a href="/polymarket-coinledger-awaken-tax" class="btn-secondary" style="text-decoration:none;">CoinLedger &amp; Awaken Guide</a>
+          <a href="/polymarket-tax-loss-harvesting" class="btn-ghost" style="text-decoration:none;">Tax-Loss Harvesting</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

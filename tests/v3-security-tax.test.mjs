@@ -487,6 +487,9 @@ test("buildFifoTaxReport merges chronological FIFO lots across multiple wallets 
       // w3 resolves to w1's proxyWallet -> must deduplicate activity fetch!
       return { ok: true, json: async () => ({ proxyWallet: w1, pseudonym: "alpha-eoa" }) };
     }
+    if (u.includes("/positions")) {
+      return { ok: true, json: async () => [] };
+    }
     activityFetches += 1;
     if (u.includes(`user=${w1}`)) {
       return {
@@ -515,7 +518,7 @@ test("buildFifoTaxReport merges chronological FIFO lots across multiple wallets 
     assert.equal(activityFetches, 2); // w1 and w2 only (w3 shared proxyWallet w1)
     assert.equal(report.walletCount, 3);
     assert.equal(report.isBundle, true);
-    assert.equal(report.priceUsdc, 15);
+    assert.equal(report.priceUsdc, 29);
     assert.deepEqual(report.addresses, [w1, w2]);
     assert.equal(report.unmatchedDisposalCount, 0);
     assert.equal(report.grossGainsUsdc, 45);
@@ -528,7 +531,7 @@ test("buildFifoTaxReport merges chronological FIFO lots across multiple wallets 
   }
 });
 
-test("/api/tax-preview and /api/tax-export enforce max 5 wallets, 15 USDC bundle pricing, and order-independent anti-replay", async () => {
+test("/api/tax-preview and /api/tax-export enforce max 5 wallets, 29 USDC bundle pricing, and order-independent anti-replay", async () => {
   const w1 = "0x1111111111111111111111111111111111111111";
   const w2 = "0x2222222222222222222222222222222222222222";
   const w3 = "0x3333333333333333333333333333333333333333";
@@ -554,7 +557,7 @@ test("/api/tax-preview and /api/tax-export enforce max 5 wallets, 15 USDC bundle
   assert.equal(badOne.status, 400);
   assert.equal(JSON.parse(badOne.body).error, "invalid_address");
 
-  // Unpaid bundle quotes 15 USDC
+  // Unpaid bundle quotes 29 USDC
   const unpaidBundle = await handleApiRequest({
     pathname: "/api/tax-export",
     searchParams: new URLSearchParams(`address=${w1},${w2}&year=2026`),
@@ -562,10 +565,10 @@ test("/api/tax-preview and /api/tax-export enforce max 5 wallets, 15 USDC bundle
   });
   assert.equal(unpaidBundle.status, 402);
   const unpaidJson = JSON.parse(unpaidBundle.body);
-  assert.equal(unpaidJson.priceUsdc, 15);
-  assert.equal(unpaidJson.accepts[0].maxAmountRequired, "15000000");
+  assert.equal(unpaidJson.priceUsdc, 29);
+  assert.equal(unpaidJson.accepts[0].maxAmountRequired, "29000000");
 
-  // Paid bundle verifies minAmountAtomic=15_000_000n, allows order-independent retry, blocks different wallet set
+  // Paid bundle verifies minAmountAtomic=29_000_000n, allows order-independent retry, blocks different wallet set
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "polylens-bundle-replay-"));
   const storePath = path.join(dir, "replay.json");
   const tx = "0x" + "9".repeat(64);
@@ -573,7 +576,7 @@ test("/api/tax-preview and /api/tax-export enforce max 5 wallets, 15 USDC bundle
   const mockDeps = {
     verifyUsdcPayment: async ({ minAmountAtomic }) => {
       capturedMinAtomic = minAmountAtomic;
-      return { ok: true, chain: "base", chainName: "Base", amountUsdc: 15, tokenSymbol: "USDC" };
+      return { ok: true, chain: "base", chainName: "Base", amountUsdc: 29, tokenSymbol: "USDC" };
     },
     claimTxHash: (opts) => claimTxHash({ ...opts, localStorePath: storePath }),
     buildFifoTaxReport: async (addrs, opts) => ({
@@ -596,7 +599,7 @@ test("/api/tax-preview and /api/tax-export enforce max 5 wallets, 15 USDC bundle
     deps: mockDeps,
   });
   assert.equal(r1.status, 200);
-  assert.equal(capturedMinAtomic, 15_000_000n);
+  assert.equal(capturedMinAtomic, 29_000_000n);
   assert.equal(JSON.parse(r1.body).walletCount, 2);
 
   // Order-independent retry (w2,w1) is idempotent
@@ -747,8 +750,13 @@ test("computeFifoTaxLedger and buildFifoTaxReport compute Schedule D shortTermNe
   try {
     const preview = await buildFifoTaxReport(w, { year: "2026", full: false });
     assert.equal(preview.tier, "preview");
-    assert.equal("shortTermNetUsdc" in preview, false);
-    assert.equal("longTermNetUsdc" in preview, false);
+    assert.equal(preview.shortTermNetUsdc, -15);
+    assert.equal(preview.longTermNetUsdc, 60);
+    assert.equal(preview.shortTermCount, 2);
+    assert.equal(preview.longTermCount, 1);
+    assert.equal("events" in preview, false);
+    assert.equal("harvestCsv" in preview, false);
+    assert.equal("cpaSummaryTxt" in preview, false);
 
     const pro = await buildFifoTaxReport(w, { year: "2026", full: true });
     assert.equal(pro.tier, "pro_tax");
@@ -756,6 +764,7 @@ test("computeFifoTaxLedger and buildFifoTaxReport compute Schedule D shortTermNe
     assert.equal(pro.longTermNetUsdc, 60);
     assert.equal(pro.shortTermCount, 2);
     assert.equal(pro.longTermCount, 1);
+    assert.ok(typeof pro.cpaSummaryTxt === "string" && pro.cpaSummaryTxt.includes("Schedule D Part I (Short-Term"));
   } finally {
     globalThis.fetch = prevFetch;
   }
@@ -767,4 +776,72 @@ test("computeFifoTaxLedger and buildFifoTaxReport compute Schedule D shortTermNe
   assert.ok(html.includes('id="t-lt-net"'));
   assert.ok(js.includes("data.shortTermNetUsdc"));
   assert.ok(js.includes("data.longTermNetUsdc"));
+});
+
+test("buildFifoTaxReport computes Tax-Loss Harvest Scanner in preview and gates CSV/CPA exports, while source=internal skips tax_preview metric", async () => {
+  const w = "0x3333333333333333333333333333333333333333";
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const s = String(url);
+    if (s.includes("/public-profile")) {
+      return new Response(JSON.stringify({ proxyWallet: w, pseudonym: "harvester" }), { status: 200 });
+    }
+    if (s.includes("/positions")) {
+      return new Response(
+        JSON.stringify({
+          data: [
+            { title: "Loser A", outcome: "Yes", current_size: 100, avg_price: 0.65, current_price: 0.15, entry_cost_usdc: 65, current_value: 15, unrealized_pnl: -50, slug: "loser-a", event_slug: "loser-a", status: "REDEEMABLE", redeemable: true },
+            { title: "Loser B", outcome: "No", current_size: 100, avg_price: 0.40, current_price: 0.10, current_value: 10, unrealized_pnl: -30, slug: "loser-b", event_slug: "loser-b" },
+            { title: "Loser C", outcome: "Yes", size: 50, avgPrice: 0.50, curPrice: 0.30, currentValue: 15, cashPnl: -10, slug: "loser-c", eventSlug: "loser-c" },
+            { title: "Winner D", outcome: "Yes", current_size: 100, avg_price: 0.30, current_price: 0.80, current_value: 80, unrealized_pnl: 50, slug: "winner-d", event_slug: "winner-d" },
+          ],
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response(JSON.stringify({ data: [], pagination: { next_cursor: "" } }), { status: 200 });
+  };
+
+  try {
+    const preview = await buildFifoTaxReport(w, { year: "2026", full: false });
+    assert.equal(preview.harvestableCount, 3);
+    assert.equal(preview.harvestableLossUsdc, 90);
+    assert.equal(preview.topHarvestPreview.length, 2);
+    assert.equal(preview.topHarvestPreview[0].title, "Loser A");
+    assert.equal(preview.topHarvestPreview[0].action, "Redeem ($0 Burn)");
+    assert.equal(preview.topHarvestPreview[1].action, "Sell Position");
+    assert.equal("harvestCandidates" in preview, false);
+    assert.equal("harvestCsv" in preview, false);
+    assert.equal("cpaSummaryTxt" in preview, false);
+
+    const pro = await buildFifoTaxReport(w, { year: "2026", full: true });
+    assert.equal(pro.harvestCandidates.length, 3);
+    assert.ok(pro.harvestCsv.includes("Loser C"));
+    assert.ok(pro.harvestCsv.includes("Redeem ($0 Burn)"));
+    assert.ok(pro.cpaSummaryTxt.includes("Tax-Loss Harvest Candidates"));
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+
+  let metricCalls = 0;
+  const mockDeps = {
+    buildFifoTaxReport: async () => ({ tier: "preview", totalEventsCount: 0, sampleEvents: [] }),
+    incrementMetric: async (name) => {
+      if (name === "tax_preview") metricCalls += 1;
+    },
+  };
+  await handleApiRequest({
+    pathname: "/api/tax-preview",
+    searchParams: new URLSearchParams(`address=${w}&year=2026&source=internal`),
+    method: "GET",
+    deps: mockDeps,
+  });
+  assert.equal(metricCalls, 0);
+  await handleApiRequest({
+    pathname: "/api/tax-preview",
+    searchParams: new URLSearchParams(`address=${w}&year=2026`),
+    method: "GET",
+    deps: mockDeps,
+  });
+  assert.equal(metricCalls, 1);
 });

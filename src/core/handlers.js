@@ -243,7 +243,7 @@ export async function handleApiRequest({
       return jsonResp(200, {
         service: "PolyLens Polymarket Audit & 2026 Tax Ledger",
         status: "ok",
-        version: "3.0.0",
+        version: "3.2.0",
         commitSha: runtimeEnv.VERCEL_GIT_COMMIT_SHA || runtimeEnv.GIT_COMMIT_SHA || null,
         treasury: TREASURY_ADDRESS,
         chains: {
@@ -280,7 +280,7 @@ export async function handleApiRequest({
             priceUsdc: PRICING.taxExportUsdc,
             bundlePriceUsdc: PRICING.taxBundleUsdc,
             maxBundleWallets: PRICING.maxBundleWallets,
-            description: "Full 2026 Polymarket FIFO Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax TXF & detailed accountant exports (7 USDC single / 15 USDC up to 5 wallets, replay-protected)",
+            description: `Full 2026 Polymarket FIFO Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax TXF, Harvest Scanner & CPA Summary exports (${PRICING.taxExportUsdc} USDC single / ${PRICING.taxBundleUsdc} USDC up to 5 wallets, replay-protected)`,
           },
         ],
       });
@@ -376,7 +376,9 @@ export async function handleApiRequest({
       const isBundle = parsed.addresses.length > 1;
       const targetArg = isBundle ? parsed.addresses : parsed.addresses[0];
       const report = await taxFn(targetArg, { year, full: false });
-      await metricFn("tax_preview");
+      if (searchParams.get("source") !== "internal") {
+        await metricFn("tax_preview");
+      }
       return jsonResp(
         200,
         {

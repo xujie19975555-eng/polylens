@@ -125,9 +125,15 @@ async function executeTool(name, args = {}) {
       }
       const targetWallet = preview.inputAddress || rawAddress;
       const taxExportUrl = `${API_BASE}/tax-export?w=${encodeURIComponent(targetWallet)}`;
-      const priceUsdc = preview.priceUsdc ?? (preview.isBundle ? 15 : 7);
+      const priceUsdc = preview.priceUsdc ?? (preview.isBundle ? 29 : 15);
       const lockedRows = Number(preview.lockedRows || 0);
       const totalEvents = Number(preview.totalEventsCount || 0);
+      const harvestableLossUsdc = Number(preview.harvestableLossUsdc || 0);
+      const harvestableCount = Number(preview.harvestableCount || 0);
+      const harvestText =
+        harvestableCount > 0
+          ? ` Detected ${harvestableCount} underwater open positions (-$${harvestableLossUsdc.toFixed(2)} harvestable tax loss before Dec 31).`
+          : "";
       return JSON.stringify(
         {
           ...preview,
@@ -146,8 +152,10 @@ async function executeTool(name, args = {}) {
             "Awaken CSV",
             "TurboTax Desktop V042 TXF",
             "Detailed FIFO Ledger CSV",
+            "Tax-Loss Harvest Sheet CSV",
+            "CPA Summary TXT",
           ],
-          routingNote: `Found ${totalEvents} ${year} FIFO tax events (${lockedRows} full rows locked). Inspect free 4-row samples at sampleCsvUrls or unlock all 6 formats (${priceUsdc} USDC) at ${taxExportUrl}`,
+          routingNote: `Found ${totalEvents} ${year} FIFO tax events (${lockedRows} full rows locked).${harvestText} Inspect free 4-row samples at sampleCsvUrls or unlock all exports (${priceUsdc} USDC) at ${taxExportUrl}`,
         },
         null,
         2
@@ -190,7 +198,7 @@ rl.on("line", async (line) => {
         result: {
           protocolVersion: "2024-11-05",
           capabilities: { tools: {} },
-          serverInfo: { name: "polylens-mcp", version: "2.0.0" },
+          serverInfo: { name: "polylens-mcp", version: "2.1.0" },
         },
       });
       return;

@@ -5,7 +5,7 @@ import http from "node:http";
 import { PRICING, TREASURY_ADDRESS } from "../src/core/config.js";
 import { handleApiRequest } from "../src/core/handlers.js";
 
-test("tax-export returns HTTP 402 quoting 7 USDC when unpaid", async () => {
+test("tax-export returns HTTP 402 quoting 15 USDC when unpaid", async () => {
   const resp = await handleApiRequest({
     pathname: "/api/tax-export",
     searchParams: new URLSearchParams("address=0x2c335066fe58fe9237c3d3dc7b275c2a034a0563&year=2026"),
@@ -16,7 +16,7 @@ test("tax-export returns HTTP 402 quoting 7 USDC when unpaid", async () => {
   const body = JSON.parse(resp.body);
   assert.equal(body.priceUsdc, PRICING.taxExportUsdc);
   assert.equal(body.payTo, TREASURY_ADDRESS);
-  assert.equal(body.accepts[0].maxAmountRequired, "7000000");
+  assert.equal(body.accepts[0].maxAmountRequired, "15000000");
 });
 
 test("retired hyperliquid paid endpoints return HTTP 410", async () => {
@@ -96,7 +96,7 @@ test("MCP preview_polymarket_tax_events calls /api/tax-preview and routes to /ta
           inputAddress: addr,
           walletCount: 2,
           isBundle: true,
-          priceUsdc: 15,
+          priceUsdc: 29,
           year: url.searchParams.get("year") || "2026",
           totalEventsCount: 18,
           lockedRows: 15,
@@ -175,7 +175,7 @@ test("MCP preview_polymarket_tax_events calls /api/tax-preview and routes to /ta
     assert.equal(payload.taxExportUrl, `${baseUrl}/tax-export?w=${encodeURIComponent(`${w1},${w2}`)}`);
     assert.equal(payload.sampleCsvUrls.koinly, `${baseUrl}/api/tax-sample?format=koinly`);
     assert.equal(payload.sampleCsvUrls.txf, `${baseUrl}/api/tax-sample?format=txf`);
-    assert.match(payload.routingNote, /15 USDC/);
+    assert.match(payload.routingNote, /29 USDC/);
     assert.equal(errResp.result.isError, true);
     assert.match(errResp.result.content[0].text, /HTTP 400/);
   } finally {

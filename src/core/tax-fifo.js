@@ -43,6 +43,134 @@ export async function fetchAllActivity(proxyWallet, { maxPages = 20 } = {}) {
   return { events, truncated };
 }
 
+export async function fetchOpenPositions(proxyWallet) {
+  const qs = new URLSearchParams({
+    user: proxyWallet,
+    status: "OPEN",
+    limit: "100",
+  });
+  const res = await fetchJson(`${DATA_API}/positions?${qs.toString()}`);
+  if (Array.isArray(res)) return res;
+  return Array.isArray(res?.data) ? res.data : [];
+}
+
+export function computeHarvestCandidates(rawOpenPositions = []) {
+  const seen = new Set();
+  const candidates = [];
+
+  for (const p of rawOpenPositions || []) {
+    const tokenId = String(p?.token_id ?? p?.asset ?? "");
+    const title = String(p?.title || "Unknown Market");
+    const outcome = String(p?.outcome || "");
+    const dedupeKey = tokenId || `${title}:${outcome}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    const size = Number(p?.current_size ?? p?.size ?? p?.total_size ?? 0);
+    const avgPrice = Number(p?.avg_price ?? p?.avgPrice ?? 0);
+    const currentPrice = Number(p?.current_price ?? p?.curPrice ?? 0);
+    const entryCostUsdc = Number(p?.entry_cost_usdc ?? p?.initialValue ?? size * avgPrice);
+    const currentValueUsdc = Number(p?.current_value ?? p?.currentValue ?? size * currentPrice);
+    const rawUnrealized =
+      p?.unrealized_pnl !== undefined && p?.unrealized_pnl !== null
+        ? Number(p.unrealized_pnl)
+        : p?.cashPnl !== undefined && p?.cashPnl !== null
+        ? Number(p.cashPnl)
+        : currentValueUsdc - entryCostUsdc;
+    const unrealizedPnlUsdc = Number.isFinite(rawUnrealized) ? rawUnrealized : 0;
+    const isRedeemable = Boolean(p?.redeemable) || String(p?.status || "").toUpperCase() === "REDEEMABLE";
+
+    if (unrealizedPnlUsdc < -0.01 && size > 0) {
+      candidates.push({
+        tokenId,
+        title,
+        outcome,
+        eventSlug: String(p?.event_slug || p?.eventSlug || p?.slug || ""),
+        action: isRedeemable ? "Redeem ($0 Burn)" : "Sell Position",
+        size: Number(size.toFixed(4)),
+        avgPrice: Number(avgPrice.toFixed(4)),
+        currentPrice: Number(currentPrice.toFixed(4)),
+        entryCostUsdc: Number(entryCostUsdc.toFixed(2)),
+        currentValueUsdc: Number(currentValueUsdc.toFixed(2)),
+        unrealizedPnlUsdc: Number(unrealizedPnlUsdc.toFixed(2)),
+      });
+    }
+  }
+
+  candidates.sort((a, b) => a.unrealizedPnlUsdc - b.unrealizedPnlUsdc);
+  const harvestableLossUsdc = Number(
+    candidates.reduce((sum, item) => sum + Math.abs(item.unrealizedPnlUsdc), 0).toFixed(2)
+  );
+
+  return {
+    candidates,
+    harvestableCount: candidates.length,
+    harvestableLossUsdc,
+  };
+}
+
+export function buildHarvestCsv(candidates = []) {
+  const headers = [
+    "Market",
+    "Outcome",
+    "Action",
+    "Shares",
+    "Avg Entry Price",
+    "Current Price",
+    "Entry Cost (USDC)",
+    "Current Value (USDC)",
+    "Unrealized Loss (USDC)",
+    "Market URL",
+  ];
+  const lines = [headers.join(",")];
+  for (const c of candidates) {
+    lines.push(
+      [
+        c.title,
+        c.outcome,
+        c.action || "Sell Position",
+        Number(c.size || 0).toFixed(4),
+        Number(c.avgPrice || 0).toFixed(4),
+        Number(c.currentPrice || 0).toFixed(4),
+        Number(c.entryCostUsdc || 0).toFixed(2),
+        Number(c.currentValueUsdc || 0).toFixed(2),
+        Number(c.unrealizedPnlUsdc || 0).toFixed(2),
+        c.eventSlug ? `https://polymarket.com/event/${c.eventSlug}` : "",
+      ]
+        .map(csvEsc)
+        .join(",")
+    );
+  }
+  return lines.join("\n");
+}
+
+export function buildCpaSummaryTxt(ledger, meta = {}) {
+  const lines = [
+    "PolyLens FIFO Polymarket Tax Summary (Informational — Not Tax Advice)",
+    `Generated (UTC): ${new Date().toISOString()}`,
+    `Tax Year: ${ledger?.year ?? meta?.year ?? "2026"}`,
+    `Wallets Included (${(meta.addresses || []).length || 1}): ${(meta.addresses || [meta.address]).filter(Boolean).join(", ")}`,
+    "",
+    "Methodology:",
+    "- Reconstructed chronologically from Polymarket /v2/activity (BUY, SELL, REDEEM, REWARD, REBATE).",
+    "- Cost basis method: FIFO per ERC-1155 outcome token_id across merged proxy wallets.",
+    "- Losing resolved positions (REDEEM at $0.00 proceeds) preserve negative realized capital losses.",
+    "- Holding term: Short-Term <= 365 days; Long-Term > 365 days (mixed multi-lot conservatively marked Short-Term).",
+    "",
+    "2026 Totals (USDC):",
+    `- Gross Realized Gains: $${Number(ledger?.grossGainsUsdc || 0).toFixed(2)}`,
+    `- Gross Deductible Losses: -$${Number(ledger?.grossLossesUsdc || 0).toFixed(2)}`,
+    `- Net Realized Capital PnL: $${Number(ledger?.netRealizedUsdc || 0).toFixed(2)}`,
+    `- Schedule D Part I (Short-Term, ${ledger?.shortTermCount || 0} disposals): $${Number(ledger?.shortTermNetUsdc || 0).toFixed(2)}`,
+    `- Schedule D Part II (Long-Term, ${ledger?.longTermCount || 0} disposals): $${Number(ledger?.longTermNetUsdc || 0).toFixed(2)}`,
+    `- Ordinary Income (Rewards/Rebates, ${ledger?.rewardCount || 0} rows): $${Number(ledger?.rewardsIncomeUsdc || 0).toFixed(2)}`,
+    `- Open Underwater Positions (Tax-Loss Harvest Candidates): ${meta.harvestableCount || 0} totaling -$${Number(meta.harvestableLossUsdc || 0).toFixed(2)} unrealized`,
+    "",
+    "Note: Confirm specific Form 8949 / Section 1256 treatment with a qualified CPA.",
+  ];
+  return lines.join("\n");
+}
+
 function toUtcParts(ts) {
   const n = Number(ts);
   if (!Number.isFinite(n) || n <= 0) return null;
@@ -583,15 +711,23 @@ export async function buildFifoTaxReport(addressOrAddresses, { year = "2026", fu
     );
   }
 
-  const activityResults = await Promise.all(
-    resolvedAddresses.map((proxyAddr) =>
-      fetchAllActivity(proxyAddr, { maxPages: full ? 25 : 15 })
-    )
-  );
+  const [activityResults, openPosLists] = await Promise.all([
+    Promise.all(
+      resolvedAddresses.map((proxyAddr) =>
+        fetchAllActivity(proxyAddr, { maxPages: full ? 25 : 15 })
+      )
+    ),
+    Promise.all(
+      resolvedAddresses.map((proxyAddr) =>
+        fetchOpenPositions(proxyAddr).catch(() => [])
+      )
+    ),
+  ]);
   const rawEvents = activityResults.flatMap((r) => r.events);
   const truncated = activityResults.some((r) => r.truncated);
 
   const ledger = computeFifoTaxLedger(rawEvents, { year });
+  const harvest = computeHarvestCandidates(openPosLists.flat());
   const cleanAddr = resolvedAddresses[0];
   const inputAddress = inputAddresses.join(",");
   const isBundle = inputAddresses.length > 1;
@@ -619,6 +755,17 @@ export async function buildFifoTaxReport(addressOrAddresses, { year = "2026", fu
     totalEventsCount: ledger.totalEventsCount,
     unknownTimestampCount: ledger.unknownTimestampCount,
     unmatchedDisposalCount: ledger.unmatchedDisposalCount,
+    grossGainsUsdc: ledger.grossGainsUsdc,
+    grossLossesUsdc: ledger.grossLossesUsdc,
+    netRealizedUsdc: ledger.netRealizedUsdc,
+    shortTermNetUsdc: ledger.shortTermNetUsdc,
+    longTermNetUsdc: ledger.longTermNetUsdc,
+    shortTermCount: ledger.shortTermCount,
+    longTermCount: ledger.longTermCount,
+    rewardsIncomeUsdc: ledger.rewardsIncomeUsdc,
+    netTotalUsdc: ledger.netTotalUsdc,
+    harvestableLossUsdc: harvest.harvestableLossUsdc,
+    harvestableCount: harvest.harvestableCount,
   };
 
   if (!full) {
@@ -634,6 +781,7 @@ export async function buildFifoTaxReport(addressOrAddresses, { year = "2026", fu
       netDirection,
       hasLosses: ledger.lossCount > 0,
       lockedRows: Math.max(0, ledger.totalEventsCount - 3),
+      topHarvestPreview: harvest.candidates.slice(0, 2),
       sampleEvents: ledger.events.slice(0, 3).map((ev) => ({
         date: ev.date,
         kind: ev.kind,
@@ -648,16 +796,15 @@ export async function buildFifoTaxReport(addressOrAddresses, { year = "2026", fu
   return {
     tier: "pro_tax",
     ...baseMeta,
-    grossGainsUsdc: ledger.grossGainsUsdc,
-    grossLossesUsdc: ledger.grossLossesUsdc,
-    netRealizedUsdc: ledger.netRealizedUsdc,
-    shortTermNetUsdc: ledger.shortTermNetUsdc,
-    longTermNetUsdc: ledger.longTermNetUsdc,
-    shortTermCount: ledger.shortTermCount,
-    longTermCount: ledger.longTermCount,
-    rewardsIncomeUsdc: ledger.rewardsIncomeUsdc,
-    netTotalUsdc: ledger.netTotalUsdc,
     events: ledger.events,
+    harvestCandidates: harvest.candidates,
+    harvestCsv: buildHarvestCsv(harvest.candidates),
+    cpaSummaryTxt: buildCpaSummaryTxt(ledger, {
+      address: cleanAddr,
+      addresses: resolvedAddresses,
+      harvestableCount: harvest.harvestableCount,
+      harvestableLossUsdc: harvest.harvestableLossUsdc,
+    }),
     koinlyCsv: buildKoinlyCsv(ledger.events),
     detailedCsv: buildDetailedLedgerCsv(ledger.events),
     form8949Csv: buildForm8949Csv(ledger.events),

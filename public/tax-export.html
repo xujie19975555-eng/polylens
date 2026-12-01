@@ -8,7 +8,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://polylens-zeta.vercel.app/tax-export" />
   <meta property="og:title" content="PolyLens — 2026 Polymarket FIFO Tax CSV &amp; Koinly Export" />
-  <meta property="og:description" content="Preview your 2026 Polymarket FIFO taxable events free — export full Koinly-ready CSV &amp; accountant ledger for 7 USDC." />
+  <meta property="og:description" content="Preview your 2026 Polymarket FIFO taxable events &amp; Dec 31 tax-loss harvest targets free — unlock full Koinly, IRS Form 8949, CoinLedger, Awaken &amp; TurboTax TXF exports for 15 USDC." />
   <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
@@ -22,10 +22,11 @@
       <a href="/" class="brand" style="text-decoration:none; color:inherit;">
         <span class="brand-dot"></span>
         <span class="brand-name">PolyLens</span>
-        <span class="brand-tag">FIFO TAX v3</span>
+        <span class="brand-tag">FIFO TAX v3.2</span>
       </a>
       <nav class="nav-tabs">
         <a href="/" class="nav-btn" style="text-decoration:none;">← Wallet Audit &amp; Whale Tape</a>
+        <a href="/polymarket-tax-loss-harvesting" class="nav-btn" style="text-decoration:none;">Harvest Guide</a>
         <a href="/polymarket-tax-csv-koinly" class="nav-btn" style="text-decoration:none;">Koinly Guide</a>
         <a href="/polymarket-form-8949-tax" class="nav-btn" style="text-decoration:none;">Form 8949 Guide</a>
       </nav>
@@ -34,11 +35,11 @@
 
   <main class="container" style="padding: 28px 0 48px;">
     <div class="hero">
-      <div class="pill">True /v2/activity FIFO Cost Basis · Koinly &amp; IRS Form 8949 CSV · Preserves Losses</div>
-      <h1>2026 <span class="gradient-text">Polymarket</span> FIFO Tax CSV Export</h1>
+      <div class="pill">True /v2/activity FIFO Cost Basis · Pre-Dec 31 Loss Harvest Scanner · Preserves $0 Losses</div>
+      <h1>2026 <span class="gradient-text">Polymarket</span> FIFO Tax &amp; Loss-Harvest CSV</h1>
       <p class="subtitle">
-        Reconstructs your chronological Polymarket <code>BUY</code>, <code>SELL</code>, <code>REDEEM</code>, and <code>REWARD</code> history with real transaction hashes.
-        Check your taxable event count free — unlock Koinly, IRS Form 8949 &amp; Accountant CSVs for <strong>7 USDC</strong>.
+        Reconstructs your chronological Polymarket <code>BUY</code>, <code>SELL</code>, <code>REDEEM</code>, and <code>REWARD</code> history plus open underwater positions before Dec 31.
+        Preview your 2026 totals free — unlock all 6 tax exports + Harvest CSV for <strong>15 USDC</strong>.
       </p>
 
       <form id="tax-form" class="search-box">
@@ -48,12 +49,13 @@
           <option value="2025">2025</option>
           <option value="all">All Years</option>
         </select>
-        <button type="submit" id="tax-btn" class="btn-primary">Scan Tax Events</button>
+        <button type="submit" id="tax-btn" class="btn-primary">Scan 2026 Taxes Free</button>
       </form>
       <div class="whale-row">
-        <span class="whale-label">Try sample trader:</span>
+        <span class="whale-label">1-click demo:</span>
         <button type="button" class="chip" id="sample-tax-btn">ukowna (0x8fbc...5c63)</button>
-        <span class="small muted">Single wallet: 7 USDC · Multi-wallet bundle (2–5 EOA/proxy): 15 USDC</span>
+        <span id="tax-whale-chips" style="display:inline-flex; gap:6px; flex-wrap:wrap;"></span>
+        <span class="small muted">Single wallet: 15 USDC · Multi-wallet bundle (2–5 EOA/proxy): 29 USDC</span>
       </div>
       <div id="tax-error" class="error-banner hidden"></div>
     </div>
@@ -73,16 +75,16 @@
           <a href="/api/tax-sample?format=txf" download="polylens-sample-turbotax.txf" class="btn-secondary">Sample TurboTax TXF</a>
         </div>
         <p class="small muted" style="margin: 8px 0 0;">
-          Inspect exact CSV columns free before paying 7 USDC · Guides:
-          <a href="/polymarket-tax-csv-koinly" style="color:var(--accent-2);">Koinly CSV</a> ·
-          <a href="/polymarket-form-8949-tax" style="color:var(--accent-2);">IRS Form 8949</a> ·
-          <a href="/kalshi-vs-polymarket-tax" style="color:var(--accent-2);">Kalshi vs Polymarket</a>
+          Inspect exact CSV columns free before paying 15 USDC · Guides:
+          <a href="/polymarket-koinly-missing-purchase-history" style="color:var(--accent-2);">Fix Koinly Errors</a> ·
+          <a href="/polymarket-turbotax-txf" style="color:var(--accent-2);">TurboTax TXF</a> ·
+          <a href="/polymarket-coinledger-awaken-tax" style="color:var(--accent-2);">CoinLedger/Awaken</a>
         </p>
       </div>
 
       <div class="card">
         <div class="pro-eyebrow">PRICING &amp; ACCURACY COMPARISON</div>
-        <h2 style="font-size: 17px; margin: 6px 0 8px;">Why Pay 7 USDC Once Instead of $29–$99/yr?</h2>
+        <h2 style="font-size: 17px; margin: 6px 0 8px;">Why Pay 15 USDC Once Instead of $29–$99/yr?</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -95,8 +97,8 @@
             </thead>
             <tbody>
               <tr>
-                <td><strong>PolyLens FIFO v3</strong></td>
-                <td class="pos"><strong>7 USDC one-time</strong></td>
+                <td><strong>PolyLens FIFO v3.2</strong></td>
+                <td class="pos"><strong>15 USDC one-time</strong></td>
                 <td>Preserved ($0 proceeds)</td>
                 <td>None</td>
               </tr>
@@ -120,7 +122,7 @@
 
     <div id="tax-loading" class="loading-state hidden">
       <div class="spinner"></div>
-      <p>Fetching chronological /v2/activity history and computing FIFO cost basis...</p>
+      <p>Fetching chronological /v2/activity &amp; open positions for FIFO cost basis...</p>
     </div>
 
     <div id="tax-results" class="hidden">
@@ -143,36 +145,65 @@
           <div id="t-losses" class="kpi-sub">—</div>
         </div>
         <div class="card kpi">
-          <div class="muted-label">REWARDS &amp; REBATES</div>
+          <div class="muted-label">HARVESTABLE OPEN LOSSES</div>
           <div id="t-rewards" class="kpi-value">—</div>
           <div id="t-meta" class="kpi-sub">—</div>
+        </div>
+      </div>
+
+      <div id="tax-harvest-card" class="card hidden" style="margin-bottom: 16px; border-color: rgba(245,158,11,0.4); background: linear-gradient(135deg, rgba(245,158,11,0.08), var(--surface) 60%);">
+        <div class="section-head" style="margin-bottom: 8px;">
+          <div>
+            <div class="pro-eyebrow" style="color: #fbbf24;">PRE-DEC 31 TAX-LOSS HARVEST SCANNER · <span id="harvest-countdown">—</span></div>
+            <h2 style="font-size: 17px; margin: 4px 0 0;">Unrealized Losses You Can Still Realize in 2026: <span id="harvest-total-val" class="neg">—</span></h2>
+          </div>
+          <span id="harvest-count-pill" class="tier-pill free">0 positions</span>
+        </div>
+        <p class="small muted" style="margin: 0 0 10px;">
+          Closing underwater shares before <strong>Dec 31, 2026 23:59 UTC</strong> locks in capital losses against your 2026 gains. Showing top 2 positions free — full harvest sheet included with unlock.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Open Position</th>
+                <th class="num">Entry Cost</th>
+                <th class="num">Current Value</th>
+                <th class="num">Unrealized Loss</th>
+              </tr>
+            </thead>
+            <tbody id="harvest-tbody"></tbody>
+          </table>
         </div>
       </div>
 
       <div id="tax-paywall" class="card pro-card">
         <div class="pro-left">
           <div class="pro-eyebrow">ONE-TIME UNLOCK · BOUND TO YOUR WALLET · ANTI-REPLAY PROTECTED</div>
-          <h2>Unlock Full FIFO Numbers &amp; Tax CSVs — <span id="tax-price-label" class="accent">7 USDC</span></h2>
+          <h2>Unlock All 6 Tax Files + Harvest CSV — <span id="tax-price-label" class="accent">15 USDC</span></h2>
           <ul class="pro-list">
-            <li>Exact <strong>Gross Gains, Deductible Losses &amp; Net Realized PnL</strong> (<span id="t-locked-note">locked rows</span>)</li>
+            <li><strong>Complete Event Ledger</strong> &amp; Polygonscan TxHashes (<span id="t-locked-note">locked rows</span>)</li>
             <li><strong>Koinly CSV</strong> using official <code>Koinly Date, Amount, Currency, Label (realized gain)</code> format so losses offset gains</li>
             <li><strong>IRS Form 8949 CSV</strong> with <code>Date Acquired</code> (<code>Various</code> for multi-lot), <code>Short-Term</code> / <code>Long-Term</code>, and $0-proceeds losing redemptions</li>
             <li><strong>CoinLedger &amp; Awaken Tax CSVs</strong> formatted with exact platform headers &amp; preserved losses</li>
             <li><strong>TurboTax Desktop TXF (V042)</strong> with Form 8949 codes (<code>N711</code>/<code>N713</code>) for direct desktop import</li>
-            <li><strong>Full Accountant CSV</strong> with Shares, FIFO Cost Basis, Proceeds, Realized PnL &amp; Polygonscan TxHashes</li>
+            <li><strong>Full Tax-Loss Harvest CSV + CPA Summary TXT</strong> + free re-downloads through 2027-04-15</li>
           </ul>
           <p class="muted small" style="margin-top:10px;">
-            Informational crypto ledger only — not formal tax advice. <strong>Full refund</strong> if your CSV fails to import into Koinly.
+            Informational crypto ledger only — not tax advice. <strong>Full refund</strong> if your CSV fails to import into Koinly.
           </p>
         </div>
         <div class="pro-right">
           <div class="chain-toggle">
-            <button type="button" class="chain-btn active" data-chain="base">Base USDC</button>
+            <button type="button" class="chain-btn active" data-chain="polygon_e">Polygon USDC.e</button>
             <button type="button" class="chain-btn" data-chain="polygon">Polygon USDC</button>
-            <button type="button" class="chain-btn" data-chain="polygon_e">Polygon USDC.e</button>
+            <button type="button" class="chain-btn" data-chain="base">Base USDC</button>
           </div>
-          <button id="tax-wallet-pay-btn" class="btn-primary full-width">Pay 7 USDC with Browser Wallet</button>
-          <div class="divider"><span id="tax-manual-divider">or send 7 USDC manually &amp; paste tx hash</span></div>
+          <button id="tax-wallet-pay-btn" class="btn-primary full-width">Pay 15 USDC with Browser Wallet</button>
+          <div class="small muted" style="padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); margin: 8px 0;">
+            <strong>Paying straight from Polymarket balance?</strong> Go to <em>Polymarket → Withdraw → Polygon (USDC.e)</em>, send to the address below, and paste the Polygonscan TxHash.
+          </div>
+          <div class="divider"><span id="tax-manual-divider">or send 15 USDC manually &amp; paste tx hash</span></div>
           <div class="copy-row">
             <code>0xcC52589F7F1E8b95101e8454CeAA3742533f7FF6</code>
             <button type="button" id="tax-copy-btn" class="btn-mini">Copy</button>
@@ -197,6 +228,8 @@
           <button id="tax-download-awaken-btn" class="btn-secondary">Awaken CSV</button>
           <button id="tax-download-txf-btn" class="btn-secondary">TurboTax TXF</button>
           <button id="tax-download-detail-btn" class="btn-secondary">Accountant CSV</button>
+          <button id="tax-download-harvest-btn" class="btn-secondary">Harvest Sheet CSV</button>
+          <button id="tax-download-cpa-btn" class="btn-ghost">CPA Summary TXT</button>
           <button id="tax-print-btn" class="btn-ghost">Print / PDF</button>
         </div>
       </div>

@@ -36,6 +36,21 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://polylens-zeta.vercel.app/polymarket-koinly-missing-purchase-history</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://polylens-zeta.vercel.app/polymarket-turbotax-txf</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://polylens-zeta.vercel.app/polymarket-coinledger-awaken-tax</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://polylens-zeta.vercel.app/llms.txt</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

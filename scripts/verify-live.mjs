@@ -98,6 +98,9 @@ export function assertTaxExport402(status, payload) {
   if (!payload || payload.error !== "payment_required") {
     throw new Error(`/api/tax-export (unpaid): expected error="payment_required", got ${JSON.stringify(payload)}`);
   }
+  if (Number(payload.priceUsdc) !== 15) {
+    throw new Error(`/api/tax-export (unpaid): expected priceUsdc=15, got ${JSON.stringify(payload.priceUsdc)}`);
+  }
 }
 
 export function buildVerifySpecs(baseUrl = DEFAULT_BASE_URL, { expectedCommitSha = null } = {}) {
@@ -122,6 +125,21 @@ export function buildVerifySpecs(baseUrl = DEFAULT_BASE_URL, { expectedCommitSha
       name: "GET /polymarket-form-8949-tax",
       url: `${clean}/polymarket-form-8949-tax`,
       validate: (res) => assertStatus(res, 200, "GET /polymarket-form-8949-tax"),
+    },
+    {
+      name: "GET /polymarket-koinly-missing-purchase-history",
+      url: `${clean}/polymarket-koinly-missing-purchase-history`,
+      validate: (res) => assertStatus(res, 200, "GET /polymarket-koinly-missing-purchase-history"),
+    },
+    {
+      name: "GET /polymarket-turbotax-txf",
+      url: `${clean}/polymarket-turbotax-txf`,
+      validate: (res) => assertStatus(res, 200, "GET /polymarket-turbotax-txf"),
+    },
+    {
+      name: "GET /polymarket-coinledger-awaken-tax",
+      url: `${clean}/polymarket-coinledger-awaken-tax`,
+      validate: (res) => assertStatus(res, 200, "GET /polymarket-coinledger-awaken-tax"),
     },
     {
       name: "GET /api/health",

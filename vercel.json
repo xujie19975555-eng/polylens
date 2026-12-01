@@ -9,6 +9,9 @@
     { "source": "/kalshi-vs-polymarket-tax", "destination": "/kalshi-vs-polymarket-tax.html" },
     { "source": "/polymarket-tax-loss-harvesting", "destination": "/polymarket-tax-loss-harvesting.html" },
     { "source": "/polymarket-1099-da-faq", "destination": "/polymarket-1099-da-faq.html" },
+    { "source": "/polymarket-koinly-missing-purchase-history", "destination": "/polymarket-koinly-missing-purchase-history.html" },
+    { "source": "/polymarket-turbotax-txf", "destination": "/polymarket-turbotax-txf.html" },
+    { "source": "/polymarket-coinledger-awaken-tax", "destination": "/polymarket-coinledger-awaken-tax.html" },
     { "source": "/api/(.*)", "destination": "/api/router" },
     { "source": "/.well-known/x402.json", "destination": "/api/router" }
   ]

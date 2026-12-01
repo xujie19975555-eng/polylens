@@ -1,6 +1,6 @@
 const TREASURY = "0xcC52589F7F1E8b95101e8454CeAA3742533f7FF6";
-const SINGLE_TAX_USDC = 7;
-const BUNDLE_TAX_USDC = 15;
+const SINGLE_TAX_USDC = 15;
+const BUNDLE_TAX_USDC = 29;
 const MAX_BUNDLE_WALLETS = 5;
 
 const PAYMENT_OPTIONS = {
@@ -37,7 +37,7 @@ const PAYMENT_OPTIONS = {
 };
 
 let currentTax = null;
-let selectedChain = "base";
+let selectedChain = "polygon_e";
 const $ = (id) => document.getElementById(id);
 
 function fmtUsd(n, signed = false) {
@@ -163,16 +163,14 @@ function renderTax(data) {
   $("t-events-count").textContent = `${data.totalEventsCount}`;
   $("t-wl-split").textContent = `${data.winCount} gains · ${data.lossCount} losses · ${data.rewardCount} rewards`;
 
-  if (isPro) {
+  if (isPro || data.netRealizedUsdc !== undefined) {
     const netEl = $("t-net");
     netEl.textContent = fmtUsd(data.netTotalUsdc, true);
     netEl.className = `kpi-value ${data.netTotalUsdc >= 0 ? "pos" : "neg"}`;
-    $("t-direction").textContent = `Realized ${fmtUsd(data.netRealizedUsdc, true)}`;
+    $("t-direction").textContent = `Realized ${fmtUsd(data.netRealizedUsdc, true)} · Rewards ${fmtUsd(data.rewardsIncomeUsdc)}`;
     $("t-gains").textContent = fmtUsd(data.grossGainsUsdc);
     $("t-gains").className = "kpi-value pos";
-    $("t-losses").textContent = `Losses: -${fmtUsd(data.grossLossesUsdc)}`;
-    $("t-rewards").textContent = fmtUsd(data.rewardsIncomeUsdc);
-    $("t-meta").textContent = `${walletLabel}${data.totalActivityFetched} activity events scanned`;
+    $("t-losses").textContent = `Deductible losses: -${fmtUsd(data.grossLossesUsdc)}`;
   } else {
     const netEl = $("t-net");
     netEl.textContent = data.netDirection === "NET_PROFIT" ? "Net Profit 🔒" : data.netDirection === "NET_LOSS" ? "Net Loss 🔒" : "Even 🔒";
@@ -181,8 +179,44 @@ function renderTax(data) {
     $("t-gains").textContent = "Locked 🔒";
     $("t-gains").className = "kpi-value";
     $("t-losses").textContent = data.hasLosses ? "Deductible losses detected" : "0 losing disposals";
-    $("t-rewards").textContent = `${data.rewardCount} events`;
-    $("t-meta").textContent = `${walletLabel}${data.totalActivityFetched} activity events scanned`;
+  }
+
+  const harvestLoss = Number(data.harvestableLossUsdc || 0);
+  const harvestCount = Number(data.harvestableCount || 0);
+  const hEl = $("t-rewards");
+  if (hEl) {
+    hEl.textContent = harvestCount > 0 ? `-${fmtUsd(harvestLoss)}` : "$0.00";
+    hEl.className = `kpi-value ${harvestCount > 0 ? "neg" : ""}`;
+  }
+  $("t-meta").textContent = `${walletLabel}${harvestCount} open losing pos · ${data.totalActivityFetched} events`;
+
+  const harvestCard = $("tax-harvest-card");
+  if (harvestCard) {
+    const daysLeft = Math.max(0, Math.ceil((Date.UTC(2026, 11, 31, 23, 59, 59) - Date.now()) / 86_400_000));
+    if ($("harvest-countdown")) $("harvest-countdown").textContent = `${daysLeft} DAYS LEFT TO REALIZE`;
+    if (harvestCount > 0) {
+      harvestCard.classList.remove("hidden");
+      if ($("harvest-total-val")) $("harvest-total-val").textContent = `-${fmtUsd(harvestLoss)}`;
+      if ($("harvest-count-pill")) $("harvest-count-pill").textContent = `${harvestCount} underwater open position${harvestCount === 1 ? "" : "s"}`;
+      const rows = isPro ? data.harvestCandidates || [] : data.topHarvestPreview || [];
+      $("harvest-tbody").innerHTML =
+        rows
+          .map(
+            (p) => `
+          <tr>
+            <td>${p.eventSlug ? `<a class="market-link" target="_blank" href="https://polymarket.com/event/${encodeURIComponent(p.eventSlug)}">${escapeHtml(p.title)}</a>` : escapeHtml(p.title)} <span class="muted small">(${escapeHtml(p.outcome)})</span></td>
+            <td class="num">${fmtUsd(p.entryCostUsdc)}</td>
+            <td class="num">${fmtUsd(p.currentValueUsdc)}</td>
+            <td class="num neg">${fmtUsd(p.unrealizedPnlUsdc, true)}</td>
+          </tr>`
+          )
+          .join("") +
+        (!isPro && harvestCount > 2
+          ? `<tr><td colspan="4" class="small muted">🔒 +${harvestCount - 2} more underwater open positions unlocked in Harvest Sheet CSV (${priceUsdc} USDC)</td></tr>`
+          : "");
+    } else {
+      harvestCard.classList.add("hidden");
+    }
   }
 
   if ($("tax-price-label")) {
@@ -194,36 +228,37 @@ function renderTax(data) {
   }
 
   const pill = $("tax-tier-pill");
-  pill.textContent = isPro ? "FULL FIFO TAX LEDGER" : "PREVIEW (AMOUNTS REDACTED)";
+  pill.textContent = isPro ? "FULL FIFO TAX LEDGER" : "PREVIEW (ROW TXS & CSVS LOCKED)";
   pill.className = `tier-pill ${isPro ? "pro" : "free"}`;
+
+  const schedDCard = $("tax-schedule-d-card");
+  if (schedDCard && (isPro || data.shortTermNetUsdc !== undefined)) {
+    schedDCard.classList.remove("hidden");
+    const stNet = Number(data.shortTermNetUsdc ?? 0);
+    const ltNet = Number(data.longTermNetUsdc ?? 0);
+    const stCount = Number(data.shortTermCount ?? 0);
+    const ltCount = Number(data.longTermCount ?? 0);
+    const stEl = $("t-st-net");
+    const ltEl = $("t-lt-net");
+    if (stEl) {
+      stEl.textContent = fmtUsd(stNet, true);
+      stEl.className = `kpi-value ${stNet >= 0 ? "pos" : "neg"}`;
+    }
+    if ($("t-st-count")) {
+      $("t-st-count").textContent = `${stCount} disposal${stCount === 1 ? "" : "s"}`;
+    }
+    if (ltEl) {
+      ltEl.textContent = fmtUsd(ltNet, true);
+      ltEl.className = `kpi-value ${ltNet >= 0 ? "pos" : "neg"}`;
+    }
+    if ($("t-lt-count")) {
+      $("t-lt-count").textContent = `${ltCount} disposal${ltCount === 1 ? "" : "s"}`;
+    }
+  }
 
   if (isPro) {
     $("tax-paywall").classList.add("hidden");
     $("tax-unlocked-bar").classList.remove("hidden");
-    const schedDCard = $("tax-schedule-d-card");
-    if (schedDCard) {
-      schedDCard.classList.remove("hidden");
-      const stNet = Number(data.shortTermNetUsdc ?? 0);
-      const ltNet = Number(data.longTermNetUsdc ?? 0);
-      const stCount = Number(data.shortTermCount ?? 0);
-      const ltCount = Number(data.longTermCount ?? 0);
-      const stEl = $("t-st-net");
-      const ltEl = $("t-lt-net");
-      if (stEl) {
-        stEl.textContent = fmtUsd(stNet, true);
-        stEl.className = `kpi-value ${stNet >= 0 ? "pos" : "neg"}`;
-      }
-      if ($("t-st-count")) {
-        $("t-st-count").textContent = `${stCount} disposal${stCount === 1 ? "" : "s"}`;
-      }
-      if (ltEl) {
-        ltEl.textContent = fmtUsd(ltNet, true);
-        ltEl.className = `kpi-value ${ltNet >= 0 ? "pos" : "neg"}`;
-      }
-      if ($("t-lt-count")) {
-        $("t-lt-count").textContent = `${ltCount} disposal${ltCount === 1 ? "" : "s"}`;
-      }
-    }
     const form8949Btn = $("tax-download-form8949-btn");
     if (form8949Btn) {
       form8949Btn.classList.toggle("hidden", !data.form8949Csv);
@@ -261,7 +296,9 @@ function renderTax(data) {
   } else {
     $("tax-paywall").classList.remove("hidden");
     $("tax-unlocked-bar").classList.add("hidden");
-    $("tax-schedule-d-card")?.classList.add("hidden");
+    if (data.shortTermNetUsdc === undefined) {
+      $("tax-schedule-d-card")?.classList.add("hidden");
+    }
     $("t-locked-note").textContent = `${data.totalEventsCount} total events (${data.lockedRows || 0} rows hidden)`;
     $("tax-tbody").innerHTML =
       (data.sampleEvents || [])
@@ -422,6 +459,16 @@ $("tax-download-detail-btn").addEventListener("click", () => {
   downloadFile(currentTax.detailedCsv, `polylens-ledger-${currentTax.year}-${csvSuffix()}.csv`);
 });
 
+$("tax-download-harvest-btn")?.addEventListener("click", () => {
+  if (!currentTax?.harvestCsv) return;
+  downloadFile(currentTax.harvestCsv, `polylens-harvest-${currentTax.year}-${csvSuffix()}.csv`);
+});
+
+$("tax-download-cpa-btn")?.addEventListener("click", () => {
+  if (!currentTax?.cpaSummaryTxt) return;
+  downloadFile(currentTax.cpaSummaryTxt, `polylens-cpa-summary-${currentTax.year}-${csvSuffix()}.txt`, "text/plain;charset=utf-8;");
+});
+
 $("tax-print-btn").addEventListener("click", () => window.print());
 
 $("sample-tax-btn").addEventListener("click", () => {
@@ -429,6 +476,28 @@ $("sample-tax-btn").addEventListener("click", () => {
   $("tax-wallet").value = sample;
   runTaxPreview(sample, $("tax-year").value);
 });
+
+fetch("/api/leaderboard?limit=2")
+  .then((r) => (r.ok ? r.json() : null))
+  .then((d) => {
+    const wrap = $("tax-whale-chips");
+    if (!wrap || !Array.isArray(d?.traders)) return;
+    wrap.innerHTML = d.traders
+      .slice(0, 2)
+      .map((t) => {
+        const name = escapeHtml(t.name || t.pseudonym || `${t.address.slice(0, 6)}...`);
+        return `<button type="button" class="chip" data-w="${escapeHtml(t.address)}">${name}</button>`;
+      })
+      .join("");
+    wrap.querySelectorAll("[data-w]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const w = btn.getAttribute("data-w");
+        $("tax-wallet").value = w;
+        runTaxPreview(w, $("tax-year").value);
+      });
+    });
+  })
+  .catch(() => {});
 
 $("tax-form").addEventListener("submit", (e) => {
   e.preventDefault();
