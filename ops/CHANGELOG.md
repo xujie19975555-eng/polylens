@@ -1,5 +1,15 @@
 # PolyLens Changelog
 
+## 2026-12-02 — v3.6.3 Dynamic `/api/trader-card` SVG Route & Share on X Wallet URL
+- **API & SVG Renderer (`src/core/handlers.js`):**
+  - Exported `buildTraderCardSvg(report)` with XML escaping and added `GET /api/trader-card?address=0x...` returning a deterministic `1200x630` `image/svg+xml` Trader Card showing archetype grade/badge, signed Net PnL, Leaderboard Rank, Win Rate, Fees Burned, Profit Factor, and `/tax-export?w=<address>` CTA (listed in `/api/health`).
+- **Frontend & Tests (`public/client.js`, `tests/v3-security-tax.test.mjs`):**
+  - Updated `#share-x-btn` to build canonical `/?w=<address>` Share on X links and include `/api/trader-card?address=<address>`, plus offline unit tests (`60/60` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-02.md`, `ops/drafts/2026-12-02.md`):**
+  - Shipped commit `21f6c18` to `origin main`, verified `verify-live.mjs` (`12/12` passed) and live `/api/trader-card` (`200`, `image/svg+xml`, commit `21f6c181c1dd12dc15cd97f60b9079375175cca2`).
+  - Marked `dynamic-trader-og-card` as `done` and added `polymarket-wash-sale-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-11-30 — v3.6.2 MCP `preview_polymarket_tax_events` Tool
 - **MCP Server (`mcp/polylens-mcp.mjs`, synced locally to `mcp-publish/`):**
   - Added read-only `preview_polymarket_tax_events` tool (`annotations.readOnlyHint: true`) accepting 1–5 comma-separated 0x addresses and `year` (default `2026`), querying `/api/tax-preview` and enriching the payload with `taxExportUrl` (`/tax-export?w=...`), all 5 `/api/tax-sample` URLs (`koinly`, `form8949`, `coinledger`, `awaken`, `txf`), `supportedFormats`, and a concise `routingNote`.
