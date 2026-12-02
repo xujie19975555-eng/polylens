@@ -198,6 +198,107 @@ function buildTaxSampleCsv(format) {
   return buildKoinlyCsv(ledger.events);
 }
 
+function escapeXml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
+function formatCardUsd(n, signed = false) {
+  const num = Number(n || 0);
+  const abs = Math.abs(num);
+  const formatted =
+    abs >= 1_000_000
+      ? `$${(abs / 1_000_000).toFixed(2)}M`
+      : abs >= 1000
+      ? `$${abs.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+      : `$${abs.toFixed(2)}`;
+  if (num < 0) return `-${formatted}`;
+  if (signed && num > 0) return `+${formatted}`;
+  return formatted;
+}
+
+export function buildTraderCardSvg(report) {
+  const summary = report?.summary || {};
+  const archetype = report?.archetype || {};
+  const address = String(summary.address || "0x0000000000000000000000000000000000000000");
+  const shortAddr =
+    address.length >= 14 ? `${address.slice(0, 8)}...${address.slice(-6)}` : address;
+  const displayName = String(summary.displayName || shortAddr).slice(0, 32);
+  const grade = String(archetype.grade || "B").slice(0, 3);
+  const badge = String(archetype.badge || "Polymarket Trader").slice(0, 36);
+  const roast = String(archetype.roast || "Audited on-chain Polymarket performance.").slice(0, 90);
+
+  const netPnl = Number(summary.netPnl || 0);
+  const pnlColor = netPnl >= 0 ? "#10b981" : "#f43f5e";
+  const pnlLabel = summary.isOfficialPnl ? "OFFICIAL LIFETIME NET PNL" : "NET PNL (SAMPLED)";
+  const pnlText = formatCardUsd(netPnl, true);
+
+  const rankText = summary.rankPnl ? `#${Number(summary.rankPnl)}` : "Unranked";
+  const rankSub =
+    Number(summary.lifetimeVolume || 0) > 0
+      ? `Vol ${formatCardUsd(summary.lifetimeVolume)}`
+      : `Open ${formatCardUsd(summary.openValue || 0)}`;
+
+  const winRateText = `${Number(summary.winRate || 0).toFixed(1)}%`;
+  const wlSub = `${Number(summary.wins || 0)}W / ${Number(summary.losses || 0)}L`;
+
+  const feesText = formatCardUsd(summary.totalFees || 0);
+  const pfSub = `Profit Factor ${Number(summary.profitFactor || 0).toFixed(2)}x`;
+  const taxCtaUrl = `https://polylens-zeta.vercel.app/tax-export?w=${encodeURIComponent(address)}`;
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="PolyLens Trader Card">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d18" />
+      <stop offset="55%" stop-color="#111936" />
+      <stop offset="100%" stop-color="#0b1322" />
+    </linearGradient>
+    <linearGradient id="ctaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.22" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bgGrad)" />
+  <rect x="24" y="24" width="1152" height="582" rx="18" fill="none" stroke="#6366f1" stroke-opacity="0.45" stroke-width="3" />
+
+  <text x="64" y="80" fill="#22d3ee" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="1.2">POLYLENS · POLYMARKET TRADER SCORECARD</text>
+
+  <rect x="1010" y="52" width="120" height="120" rx="16" fill="#6366f1" fill-opacity="0.24" stroke="#818cf8" stroke-width="2" />
+  <text x="1070" y="130" text-anchor="middle" fill="#eef2ff" font-family="system-ui, -apple-system, sans-serif" font-size="56" font-weight="800">${escapeXml(grade)}</text>
+
+  <text x="64" y="146" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="42" font-weight="800">${escapeXml(badge)}</text>
+  <text x="64" y="186" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="500">${escapeXml(displayName)} (${escapeXml(shortAddr)})</text>
+
+  <text x="64" y="248" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" letter-spacing="1">${escapeXml(pnlLabel)}</text>
+  <text x="64" y="324" fill="${pnlColor}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="72" font-weight="800">${escapeXml(pnlText)}</text>
+
+  <rect x="64" y="366" width="340" height="124" rx="12" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.5" />
+  <text x="86" y="398" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600">LEADERBOARD RANK</text>
+  <text x="86" y="444" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="36" font-weight="800">${escapeXml(rankText)}</text>
+  <text x="86" y="474" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="500">${escapeXml(rankSub)}</text>
+
+  <rect x="430" y="366" width="340" height="124" rx="12" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.5" />
+  <text x="452" y="398" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600">WIN RATE</text>
+  <text x="452" y="444" fill="#22d3ee" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="36" font-weight="800">${escapeXml(winRateText)}</text>
+  <text x="452" y="474" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="500">${escapeXml(wlSub)}</text>
+
+  <rect x="796" y="366" width="340" height="124" rx="12" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.5" />
+  <text x="818" y="398" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600">FEES BURNED</text>
+  <text x="818" y="444" fill="#f59e0b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="36" font-weight="800">${escapeXml(feesText)}</text>
+  <text x="818" y="474" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="500">${escapeXml(pfSub)}</text>
+
+  <text x="64" y="528" fill="#cbd5e1" font-family="system-ui, -apple-system, sans-serif" font-size="19" font-weight="500">${escapeXml(roast)}</text>
+
+  <rect x="64" y="544" width="1072" height="44" rx="10" fill="url(#ctaGrad)" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="1" />
+  <text x="84" y="572" fill="#e0f2fe" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">2026 FIFO Tax CSV (Koinly · Form 8949 · TXF): ${escapeXml(taxCtaUrl)}</text>
+</svg>`;
+}
+
 function jsonResp(status, data, extraHeaders = {}) {
   return {
     status,
@@ -232,6 +333,7 @@ export async function handleApiRequest({
   const verifyFn = deps.verifyUsdcPayment || verifyUsdcPayment;
   const claimFn = deps.claimTxHash || claimTxHash;
   const taxFn = deps.buildFifoTaxReport || buildFifoTaxReport;
+  const analyzeFn = deps.analyzeWallet || analyzeWallet;
   const metricFn = deps.incrementMetric || incrementMetric;
   const getMetricsFn = deps.getRecentMetrics || getRecentMetrics;
   const builderStatusFn = deps.getBuilderStatus || getBuilderStatus;
@@ -259,6 +361,11 @@ export async function handleApiRequest({
             path: "/api/wallet?address=0x...",
             priceUsdc: 0,
             description: "Free Polymarket wallet PnL, win-rate, fees & Trader Card",
+          },
+          {
+            path: "/api/trader-card?address=0x...",
+            priceUsdc: 0,
+            description: "Free 1200x630 deterministic SVG Trader Card with PnL, rank, win-rate & tax CTA",
           },
           {
             path: "/api/whale-tape?minUsd=5000&sort=recent",
@@ -324,9 +431,29 @@ export async function handleApiRequest({
           message: "Please enter a valid 42-character 0x EVM wallet address.",
         });
       }
-      const report = await analyzeWallet(address, { deep: false });
+      const report = await analyzeFn(address, { deep: false });
       await metricFn("wallet_audit");
       return jsonResp(200, report, { "Cache-Control": "public, max-age=30" });
+    }
+
+    if (pathname === "/api/trader-card") {
+      const address = searchParams.get("address") || "";
+      if (!isValidEvmAddress(address)) {
+        return jsonResp(400, {
+          error: "invalid_address",
+          message: "Please enter a valid 42-character 0x EVM wallet address.",
+        });
+      }
+      const report = await analyzeFn(address, { deep: false });
+      return {
+        status: 200,
+        headers: {
+          "Content-Type": "image/svg+xml; charset=utf-8",
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "public, max-age=120",
+        },
+        body: buildTraderCardSvg(report),
+      };
     }
 
     if (pathname === "/api/whale-tape") {

@@ -336,8 +336,11 @@ $("share-x-btn").addEventListener("click", () => {
   if (!currentReport) return;
   trackEvent("share_x_click");
   const { summary, archetype } = currentReport;
-  const text = `Just audited this Polymarket wallet on PolyLens:\n\nGrade: ${archetype.grade} (${archetype.badge})\nNet PnL: ${fmtUsd(summary.netPnl, true)}\nWin Rate: ${summary.winRate.toFixed(1)}%\nFees Burned: ${fmtUsd(summary.totalFees)}\n\nCheck yours:`;
-  const shareUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(window.location.href)}`;
+  const walletUrl = `${window.location.origin}/?w=${encodeURIComponent(summary.address)}`;
+  const cardUrl = `${window.location.origin}/api/trader-card?address=${encodeURIComponent(summary.address)}`;
+  const rankLine = summary.rankPnl ? ` · Rank #${summary.rankPnl}` : "";
+  const text = `Just audited this Polymarket wallet on PolyLens:\n\nGrade: ${archetype.grade} (${archetype.badge})${rankLine}\nNet PnL: ${fmtUsd(summary.netPnl, true)}\nWin Rate: ${summary.winRate.toFixed(1)}%\nFees Burned: ${fmtUsd(summary.totalFees)}\n\nTrader Card: ${cardUrl}\nCheck yours:`;
+  const shareUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(walletUrl)}`;
   window.open(shareUrl, "_blank", "noopener");
 });
 

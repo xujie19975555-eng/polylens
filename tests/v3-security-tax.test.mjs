@@ -6,7 +6,7 @@ import path from "node:path";
 import { CHAINS, ERC20_TRANSFER_TOPIC, TREASURY_LOWER } from "../src/core/config.js";
 import { verifyUsdcPayment } from "../src/core/payment.js";
 import { claimTxHash } from "../src/core/replay-store.js";
-import { handleApiRequest } from "../src/core/handlers.js";
+import { buildTraderCardSvg, handleApiRequest } from "../src/core/handlers.js";
 import {
   computeFifoTaxLedger,
   buildKoinlyCsv,
@@ -844,4 +844,92 @@ test("buildFifoTaxReport computes Tax-Loss Harvest Scanner in preview and gates 
     deps: mockDeps,
   });
   assert.equal(metricCalls, 1);
+});
+
+test("GET /api/trader-card validates address, returns deterministic XML-escaped SVG with PnL/rank/winRate/tax CTA, and client.js shares wallet URL", async () => {
+  const bad = await handleApiRequest({
+    pathname: "/api/trader-card",
+    searchParams: new URLSearchParams("address=not-an-address"),
+    method: "GET",
+  });
+  assert.equal(bad.status, 400);
+  assert.equal(JSON.parse(bad.body).error, "invalid_address");
+
+  const addr = "0x1234567890abcdef1234567890abcdef12345678";
+  const mockReport = {
+    summary: {
+      address: addr,
+      displayName: "Alpha & <Whale>",
+      isOfficialPnl: true,
+      netPnl: 42500.5,
+      rankPnl: 7,
+      lifetimeVolume: 1_250_000,
+      openValue: 8000,
+      winRate: 68.4,
+      wins: 26,
+      losses: 12,
+      totalFees: 412.25,
+      profitFactor: 2.35,
+    },
+    archetype: {
+      grade: "S",
+      badge: "Polymarket Sniper",
+      roast: "Wins <often> & pays minimal spread.",
+    },
+  };
+
+  const mockDeps = {
+    analyzeWallet: async () => mockReport,
+  };
+
+  const r1 = await handleApiRequest({
+    pathname: "/api/trader-card",
+    searchParams: new URLSearchParams(`address=${addr}`),
+    method: "GET",
+    deps: mockDeps,
+  });
+  const r2 = await handleApiRequest({
+    pathname: "/api/trader-card",
+    searchParams: new URLSearchParams(`address=${addr}`),
+    method: "GET",
+    deps: mockDeps,
+  });
+
+  assert.equal(r1.status, 200);
+  assert.equal(r1.headers["Content-Type"], "image/svg+xml; charset=utf-8");
+  assert.equal(r1.body, r2.body);
+  assert.ok(r1.body.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<svg '));
+  assert.ok(r1.body.includes("+$42,500.5"));
+  assert.ok(r1.body.includes("#7"));
+  assert.ok(r1.body.includes("68.4%"));
+  assert.ok(r1.body.includes("26W / 12L"));
+  assert.ok(r1.body.includes(`https://polylens-zeta.vercel.app/tax-export?w=${addr}`));
+  assert.ok(r1.body.includes("Alpha &amp; &lt;Whale&gt;"));
+  assert.ok(!r1.body.includes("Alpha & <Whale>"));
+
+  // Negative PnL & unranked fallback
+  const unrankedSvg = buildTraderCardSvg({
+    summary: {
+      address: addr,
+      displayName: "anon",
+      isOfficialPnl: false,
+      netPnl: -120.75,
+      rankPnl: null,
+      lifetimeVolume: 0,
+      openValue: 50,
+      winRate: 40,
+      wins: 2,
+      losses: 3,
+      totalFees: 12.5,
+      profitFactor: 0.65,
+    },
+    archetype: { grade: "C", badge: "Degen", roast: "Down bad" },
+  });
+  assert.ok(unrankedSvg.includes("-$120.75"));
+  assert.ok(unrankedSvg.includes("Unranked"));
+  assert.ok(unrankedSvg.includes("#f43f5e"));
+
+  const clientJs = fs.readFileSync(path.join(process.cwd(), "public/client.js"), "utf8");
+  assert.ok(clientJs.includes("/?w=${encodeURIComponent(summary.address)}"));
+  assert.ok(clientJs.includes("/api/trader-card?address=${encodeURIComponent(summary.address)}"));
 });

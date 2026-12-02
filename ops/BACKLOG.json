@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30",
+  "updatedAt": "2026-12-02",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -254,7 +254,7 @@
       "id": "dynamic-trader-og-card",
       "title": "Add dynamic trader PnL SVG/OG social card route for ?w=0x... shares",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "growth",
       "ownerFiles": [
         "src/core/handlers.js",
@@ -339,6 +339,22 @@
       ],
       "acceptanceCriteria": "Serve /polymarket-koinly-missing-purchase-history explaining why Polygon ERC-1155 CTF redemptions trigger Koinly missing-purchase-history and $0 cost-basis errors, with CTA to /tax-export and /api/tax-sample?format=koinly.",
       "revenueHypothesis": "Captures high-intent Koinly troubleshooting searches from frustrated Polymarket filers ready to pay 7 USDC."
+    },
+    {
+      "id": "polymarket-wash-sale-tax-seo",
+      "title": "Publish /polymarket-wash-sale-tax SEO guide on prediction market loss deductibility",
+      "priority": "P2",
+      "status": "ready",
+      "category": "seo",
+      "ownerFiles": [
+        "public/polymarket-wash-sale-tax.html",
+        "public/sitemap.xml",
+        "public/llms.txt",
+        "index.js",
+        "vercel.json"
+      ],
+      "acceptanceCriteria": "Serve /polymarket-wash-sale-tax explaining IRS wash-sale rules vs non-security event contracts and how $0 losing CTF redemptions offset gains, indexed in sitemap.xml and llms.txt.",
+      "revenueHypothesis": "Captures late-year US tax planners researching Polymarket loss harvesting and wash-sale rules before Dec 31."
     },
     {
       "id": "custom-domain-dns-setup",
