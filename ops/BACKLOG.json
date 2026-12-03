@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-03",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -268,7 +268,7 @@
       "id": "tax-csv-bundle-summary-txt",
       "title": "Include CPA-ready methodology README summary in /api/tax-export response",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "product",
       "ownerFiles": [
         "src/core/handlers.js",
@@ -355,6 +355,22 @@
       ],
       "acceptanceCriteria": "Serve /polymarket-wash-sale-tax explaining IRS wash-sale rules vs non-security event contracts and how $0 losing CTF redemptions offset gains, indexed in sitemap.xml and llms.txt.",
       "revenueHypothesis": "Captures late-year US tax planners researching Polymarket loss harvesting and wash-sale rules before Dec 31."
+    },
+    {
+      "id": "cointracker-csv-export",
+      "title": "Add CoinTracker CSV export template and /api/tax-sample?format=cointracker",
+      "priority": "P2",
+      "status": "ready",
+      "category": "product",
+      "ownerFiles": [
+        "src/core/tax-fifo.js",
+        "src/core/handlers.js",
+        "public/tax-export.html",
+        "public/tax-export.js",
+        "tests/v3-security-tax.test.mjs"
+      ],
+      "acceptanceCriteria": "Export buildCoinTrackerCsv emitting CoinTracker Transaction History CSV columns with UTC dates, cost basis, proceeds, and preserved $0 losses, exposed in /api/tax-export, /api/tax-sample?format=cointracker, and UI download button.",
+      "revenueHypothesis": "Captures US CoinTracker filers needing ready-to-import Polymarket FIFO CSVs without manual reformatting."
     },
     {
       "id": "custom-domain-dns-setup",

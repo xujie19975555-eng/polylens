@@ -14,6 +14,7 @@ import {
   buildCoinLedgerCsv,
   buildAwakenCsv,
   buildTurboTaxTxf,
+  buildCpaSummaryTxt,
   buildFifoTaxReport,
 } from "../src/core/tax-fifo.js";
 
@@ -932,4 +933,64 @@ test("GET /api/trader-card validates address, returns deterministic XML-escaped 
   const clientJs = fs.readFileSync(path.join(process.cwd(), "public/client.js"), "utf8");
   assert.ok(clientJs.includes("/?w=${encodeURIComponent(summary.address)}"));
   assert.ok(clientJs.includes("/api/trader-card?address=${encodeURIComponent(summary.address)}"));
+});
+
+test("buildCpaSummaryTxt and /api/tax-export include wallets merged, FIFO rule, $0 losing redemption count, and realized PnL", async () => {
+  const tBuy = Date.UTC(2026, 0, 10, 10, 0, 0) / 1000;
+  const tSell = Date.UTC(2026, 1, 10, 10, 0, 0) / 1000;
+  const tRedeem = Date.UTC(2026, 2, 10, 10, 0, 0) / 1000;
+
+  const ledger = computeFifoTaxLedger(
+    [
+      { type: "TRADE", side: "BUY", token_id: "W1", size: 100, usdc_size: 40, timestamp: tBuy, transaction_hash: "0xw1", title: "Win", outcome: "Yes" },
+      { type: "TRADE", side: "SELL", token_id: "W1", size: 100, usdc_size: 90, timestamp: tSell, transaction_hash: "0xw2", title: "Win", outcome: "Yes" },
+      { type: "TRADE", side: "BUY", token_id: "L1", size: 50, usdc_size: 30, timestamp: tBuy, transaction_hash: "0xl1", title: "Lose", outcome: "No" },
+      { type: "REDEEM", token_id: "L1", size: 50, usdc_size: 0, timestamp: tRedeem, transaction_hash: "0xl2", title: "Lose", outcome: "No" },
+    ],
+    { year: "2026" }
+  );
+
+  assert.equal(ledger.zeroProceedsRedeemCount, 1);
+  assert.equal(ledger.zeroProceedsRedeemLossUsdc, 30);
+
+  const w1 = "0x1111111111111111111111111111111111111111";
+  const w2 = "0x2222222222222222222222222222222222222222";
+  const txt = buildCpaSummaryTxt(ledger, { addresses: [w1, w2] });
+  assert.ok(txt.includes(`Wallets Merged (2): ${w1}, ${w2}`));
+  assert.ok(txt.includes("FIFO per ERC-1155 outcome token_id"));
+  assert.ok(txt.includes("$0 Losing Redemptions Preserved: 1 disposal (-$30.00 realized loss)"));
+  assert.ok(txt.includes("Net Realized Capital PnL: $20.00"));
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "polylens-cpa-export-"));
+  const storePath = path.join(dir, "replay.json");
+  const resp = await handleApiRequest({
+    pathname: "/api/tax-export",
+    searchParams: new URLSearchParams(`address=${w1},${w2}&year=2026&tx=${"0x" + "7".repeat(64)}`),
+    method: "GET",
+    deps: {
+      verifyUsdcPayment: async () => ({ ok: true, chain: "base", chainName: "Base", amountUsdc: 29, tokenSymbol: "USDC" }),
+      claimTxHash: (opts) => claimTxHash({ ...opts, localStorePath: storePath }),
+      buildFifoTaxReport: async () => ({
+        tier: "pro_tax",
+        address: w1,
+        addresses: [w1, w2],
+        year: 2026,
+        ...ledger,
+        koinlyCsv: "",
+        detailedCsv: "",
+        form8949Csv: "",
+      }),
+      incrementMetric: async () => {},
+    },
+  });
+  assert.equal(resp.status, 200);
+  const body = JSON.parse(resp.body);
+  assert.ok(typeof body.cpaSummaryTxt === "string");
+  assert.ok(body.cpaSummaryTxt.includes(`Wallets Merged (2): ${w1}, ${w2}`));
+  assert.ok(body.cpaSummaryTxt.includes("$0 Losing Redemptions Preserved: 1 disposal (-$30.00 realized loss)"));
+  assert.ok(body.cpaSummaryTxt.includes("Net Realized Capital PnL: $20.00"));
+
+  const taxExportJs = fs.readFileSync(path.join(process.cwd(), "public/tax-export.js"), "utf8");
+  assert.ok(taxExportJs.includes("cpaSummaryTxt"));
+  assert.ok(taxExportJs.includes("tax-download-cpa-btn"));
 });

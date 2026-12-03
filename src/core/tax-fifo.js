@@ -145,11 +145,23 @@ export function buildHarvestCsv(candidates = []) {
 }
 
 export function buildCpaSummaryTxt(ledger, meta = {}) {
+  const taxYear = String(ledger?.year ?? meta?.year ?? "2026");
+  const wallets = (meta.addresses || [meta.address]).filter(Boolean);
+  const events = Array.isArray(ledger?.events) ? ledger.events : [];
+  const zeroRedeemCount = Number.isFinite(Number(ledger?.zeroProceedsRedeemCount))
+    ? Number(ledger.zeroProceedsRedeemCount)
+    : events.filter((e) => e.kind === "REDEEM" && Number(e.proceedsUsdc) === 0 && Number(e.realizedPnlUsdc) < 0).length;
+  const zeroRedeemLoss = Number.isFinite(Number(ledger?.zeroProceedsRedeemLossUsdc))
+    ? Number(ledger.zeroProceedsRedeemLossUsdc)
+    : events
+        .filter((e) => e.kind === "REDEEM" && Number(e.proceedsUsdc) === 0 && Number(e.realizedPnlUsdc) < 0)
+        .reduce((sum, e) => sum + Math.abs(Number(e.realizedPnlUsdc) || 0), 0);
+
   const lines = [
     "PolyLens FIFO Polymarket Tax Summary (Informational — Not Tax Advice)",
     `Generated (UTC): ${new Date().toISOString()}`,
-    `Tax Year: ${ledger?.year ?? meta?.year ?? "2026"}`,
-    `Wallets Included (${(meta.addresses || []).length || 1}): ${(meta.addresses || [meta.address]).filter(Boolean).join(", ")}`,
+    `Tax Year: ${taxYear}`,
+    `Wallets Merged (${wallets.length || 1}): ${wallets.join(", ") || "-"}`,
     "",
     "Methodology:",
     "- Reconstructed chronologically from Polymarket /v2/activity (BUY, SELL, REDEEM, REWARD, REBATE).",
@@ -157,13 +169,15 @@ export function buildCpaSummaryTxt(ledger, meta = {}) {
     "- Losing resolved positions (REDEEM at $0.00 proceeds) preserve negative realized capital losses.",
     "- Holding term: Short-Term <= 365 days; Long-Term > 365 days (mixed multi-lot conservatively marked Short-Term).",
     "",
-    "2026 Totals (USDC):",
+    `${taxYear === "all" ? "All-Time" : taxYear} Totals (USDC):`,
     `- Gross Realized Gains: $${Number(ledger?.grossGainsUsdc || 0).toFixed(2)}`,
     `- Gross Deductible Losses: -$${Number(ledger?.grossLossesUsdc || 0).toFixed(2)}`,
+    `- $0 Losing Redemptions Preserved: ${zeroRedeemCount} disposal${zeroRedeemCount === 1 ? "" : "s"} (-$${zeroRedeemLoss.toFixed(2)} realized loss)`,
     `- Net Realized Capital PnL: $${Number(ledger?.netRealizedUsdc || 0).toFixed(2)}`,
     `- Schedule D Part I (Short-Term, ${ledger?.shortTermCount || 0} disposals): $${Number(ledger?.shortTermNetUsdc || 0).toFixed(2)}`,
     `- Schedule D Part II (Long-Term, ${ledger?.longTermCount || 0} disposals): $${Number(ledger?.longTermNetUsdc || 0).toFixed(2)}`,
     `- Ordinary Income (Rewards/Rebates, ${ledger?.rewardCount || 0} rows): $${Number(ledger?.rewardsIncomeUsdc || 0).toFixed(2)}`,
+    `- Net Total (Realized + Rewards): $${Number(ledger?.netTotalUsdc || 0).toFixed(2)}`,
     `- Open Underwater Positions (Tax-Loss Harvest Candidates): ${meta.harvestableCount || 0} totaling -$${Number(meta.harvestableLossUsdc || 0).toFixed(2)} unrealized`,
     "",
     "Note: Confirm specific Form 8949 / Section 1256 treatment with a qualified CPA.",
@@ -351,6 +365,8 @@ export function computeFifoTaxLedger(rawEvents, { year = "2026" } = {}) {
   let winCount = 0;
   let lossCount = 0;
   let rewardCount = 0;
+  let zeroProceedsRedeemCount = 0;
+  let zeroProceedsRedeemLossUsdc = 0;
 
   for (const ev of ordered) {
     if (ev.kind === "REWARD" || ev.kind === "MAKER_REBATE" || ev.kind === "TAKER_REBATE") {
@@ -363,6 +379,10 @@ export function computeFifoTaxLedger(rawEvents, { year = "2026" } = {}) {
       } else {
         grossLossesUsdc += Math.abs(ev.realizedPnlUsdc);
         lossCount += 1;
+        if (ev.kind === "REDEEM" && ev.proceedsUsdc === 0) {
+          zeroProceedsRedeemCount += 1;
+          zeroProceedsRedeemLossUsdc += Math.abs(ev.realizedPnlUsdc);
+        }
       }
       if (ev.holdingTerm === "Long-Term") {
         longTermNetUsdc += ev.realizedPnlUsdc;
@@ -384,6 +404,8 @@ export function computeFifoTaxLedger(rawEvents, { year = "2026" } = {}) {
     winCount,
     lossCount,
     rewardCount,
+    zeroProceedsRedeemCount,
+    zeroProceedsRedeemLossUsdc: round2(zeroProceedsRedeemLossUsdc),
     shortTermCount,
     longTermCount,
     totalEventsCount: ordered.length,
@@ -752,6 +774,8 @@ export async function buildFifoTaxReport(addressOrAddresses, { year = "2026", fu
     winCount: ledger.winCount,
     lossCount: ledger.lossCount,
     rewardCount: ledger.rewardCount,
+    zeroProceedsRedeemCount: ledger.zeroProceedsRedeemCount,
+    zeroProceedsRedeemLossUsdc: ledger.zeroProceedsRedeemLossUsdc,
     totalEventsCount: ledger.totalEventsCount,
     unknownTimestampCount: ledger.unknownTimestampCount,
     unmatchedDisposalCount: ledger.unmatchedDisposalCount,

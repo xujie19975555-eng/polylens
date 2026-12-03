@@ -275,6 +275,10 @@ function renderTax(data) {
     if (txfBtn) {
       txfBtn.classList.toggle("hidden", !data.txfExport);
     }
+    const cpaBtn = $("tax-download-cpa-btn");
+    if (cpaBtn) {
+      cpaBtn.classList.toggle("hidden", !data.cpaSummaryTxt);
+    }
     if (data.paymentVerified) {
       $("tax-tx-info").textContent = ` · Verified ${data.paymentVerified.amountUsdc} ${data.paymentVerified.tokenSymbol} on ${data.paymentVerified.chainName}`;
     }

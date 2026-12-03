@@ -15,6 +15,7 @@ import {
 import {
   buildAwakenCsv,
   buildCoinLedgerCsv,
+  buildCpaSummaryTxt,
   buildFifoTaxReport,
   buildForm8949Csv,
   buildKoinlyCsv,
@@ -596,6 +597,15 @@ export async function handleApiRequest({
       }
       const targetArg = isBundle ? parsed.addresses : parsed.addresses[0];
       const report = await taxFn(targetArg, { year, full: true });
+      const cpaSummaryTxt =
+        report.cpaSummaryTxt ||
+        buildCpaSummaryTxt(report, {
+          address: report.address || parsed.addresses[0],
+          addresses: report.addresses || parsed.addresses,
+          year: report.year ?? year,
+          harvestableCount: report.harvestableCount,
+          harvestableLossUsdc: report.harvestableLossUsdc,
+        });
       return jsonResp(200, {
         paymentVerified: verification,
         idempotent: claim.idempotent,
@@ -603,6 +613,7 @@ export async function handleApiRequest({
         isBundle,
         priceUsdc,
         ...report,
+        cpaSummaryTxt,
       });
     }
 
