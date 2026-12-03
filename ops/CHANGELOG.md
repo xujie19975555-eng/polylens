@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-03 — v3.6.4 CPA Summary `$0` Losing Redemption Count & `/api/tax-export` Fallback
+- **FIFO Tax Engine (`src/core/tax-fifo.js`):**
+  - Updated `computeFifoTaxLedger` and `buildFifoTaxReport` to track and expose `zeroProceedsRedeemCount` and `zeroProceedsRedeemLossUsdc` for losing `REDEEM` disposals settled at `$0.00` proceeds.
+  - Updated `buildCpaSummaryTxt` to show `Wallets Merged`, dynamic tax-year heading, `$0 Losing Redemptions Preserved` count and realized loss, `Net Realized Capital PnL`, and `Net Total (Realized + Rewards)`.
+- **API, UI & Tests (`src/core/handlers.js`, `public/tax-export.js`, `tests/v3-security-tax.test.mjs`):**
+  - Ensured `/api/tax-export` always emits `cpaSummaryTxt` (falling back to `buildCpaSummaryTxt` if omitted by a report builder), toggled `#tax-download-cpa-btn` visibility in `public/tax-export.js`, and added offline unit tests (`61/61` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-03.md`, `ops/drafts/2026-12-03.md`):**
+  - Shipped commit `02f28db` to `origin main`, verified `verify-live.mjs --expect-head` (`12/12` passed).
+  - Marked `tax-csv-bundle-summary-txt` as `done` and added `cointracker-csv-export` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-02 — v3.6.3 Dynamic `/api/trader-card` SVG Route & Share on X Wallet URL
 - **API & SVG Renderer (`src/core/handlers.js`):**
   - Exported `buildTraderCardSvg(report)` with XML escaping and added `GET /api/trader-card?address=0x...` returning a deterministic `1200x630` `image/svg+xml` Trader Card showing archetype grade/badge, signed Net PnL, Leaderboard Rank, Win Rate, Fees Burned, Profit Factor, and `/tax-export?w=<address>` CTA (listed in `/api/health`).
