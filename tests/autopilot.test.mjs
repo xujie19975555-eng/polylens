@@ -733,3 +733,33 @@ test("readTgBotErrorTail redacts secrets and buildReviewMarkdown renders Error L
     fs.rmSync(tmpData, { recursive: true, force: true });
   }
 });
+
+test("all tax SEO landing pages and /tax-export share unified footer cross-links across the full cluster", () => {
+  const clusterPages = [
+    { file: "tax-export.html", route: "/tax-export" },
+    { file: "polymarket-tax-csv-koinly.html", route: "/polymarket-tax-csv-koinly" },
+    { file: "polymarket-form-8949-tax.html", route: "/polymarket-form-8949-tax" },
+    { file: "kalshi-vs-polymarket-tax.html", route: "/kalshi-vs-polymarket-tax" },
+    { file: "polymarket-tax-loss-harvesting.html", route: "/polymarket-tax-loss-harvesting" },
+    { file: "polymarket-1099-da-faq.html", route: "/polymarket-1099-da-faq" },
+    { file: "polymarket-koinly-missing-purchase-history.html", route: "/polymarket-koinly-missing-purchase-history" },
+    { file: "polymarket-turbotax-txf.html", route: "/polymarket-turbotax-txf" },
+    { file: "polymarket-coinledger-awaken-tax.html", route: "/polymarket-coinledger-awaken-tax" },
+  ];
+
+  const css = fs.readFileSync(path.join(ROOT_DIR, "public", "style.css"), "utf8");
+  assert.ok(css.includes(".footer-cluster"), "style.css must define .footer-cluster");
+  assert.ok(css.includes(".footer-links"), "style.css must define .footer-links");
+
+  for (const page of clusterPages) {
+    const html = fs.readFileSync(path.join(ROOT_DIR, "public", page.file), "utf8");
+    const navMatch = html.match(/<nav class="footer-links" aria-label="Polymarket Tax Guides">([\s\S]*?)<\/nav>/);
+    assert.ok(navMatch, `Missing unified footer-links nav in ${page.file}`);
+    for (const target of clusterPages) {
+      assert.ok(
+        navMatch[1].includes(`href="${target.route}"`),
+        `${page.file} footer-links nav is missing link to ${target.route}`
+      );
+    }
+  }
+});
