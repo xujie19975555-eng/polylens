@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-04 — v3.6.5 Unified SEO Tax Cluster Footer Cross-Links
+- **SEO Cluster Navigation (`public/style.css`, `public/tax-export.html`, 8 tax SEO pages):**
+  - Added `.footer-cluster`, `.footer-links`, and `.footer-meta` layout classes in `public/style.css`.
+  - Added a unified `nav.footer-links` cross-linking `/tax-export` and all 8 tax SEO guides (`/polymarket-tax-csv-koinly`, `/polymarket-form-8949-tax`, `/kalshi-vs-polymarket-tax`, `/polymarket-tax-loss-harvesting`, `/polymarket-1099-da-faq`, `/polymarket-koinly-missing-purchase-history`, `/polymarket-turbotax-txf`, `/polymarket-coinledger-awaken-tax`) across `public/tax-export.html` and every tax guide HTML page.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added offline unit test verifying `.footer-cluster`/`.footer-links` CSS definitions and checking all 9 pages cross-link every route in the cluster (`62/62` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-04.md`, `ops/drafts/2026-12-04.md`):**
+  - Shipped commit `215f458` to `origin main`, verified `verify-live.mjs --expect-head` (`12/12` passed).
+  - Marked `seo-internal-footer-crosslinks` as `done` and added `polymarket-merge-split-tax-seo` and `zenledger-csv-export` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries had 2 transient EOF errors (stopped cleanly without retry) and 2 grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-03 — v3.6.4 CPA Summary `$0` Losing Redemption Count & `/api/tax-export` Fallback
 - **FIFO Tax Engine (`src/core/tax-fifo.js`):**
   - Updated `computeFifoTaxLedger` and `buildFifoTaxReport` to track and expose `zeroProceedsRedeemCount` and `zeroProceedsRedeemLossUsdc` for losing `REDEEM` disposals settled at `$0.00` proceeds.
