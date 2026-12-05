@@ -117,6 +117,16 @@ export function buildVerifySpecs(baseUrl = DEFAULT_BASE_URL, { expectedCommitSha
       validate: (res) => assertStatus(res, 200, "GET /tax-export"),
     },
     {
+      name: "GET /hyperliquid-tax-export",
+      url: `${clean}/hyperliquid-tax-export`,
+      validate: (res) => assertStatus(res, 200, "GET /hyperliquid-tax-export"),
+    },
+    {
+      name: "GET /x402-data",
+      url: `${clean}/x402-data`,
+      validate: (res) => assertStatus(res, 200, "GET /x402-data"),
+    },
+    {
       name: "GET /polymarket-tax-csv-koinly",
       url: `${clean}/polymarket-tax-csv-koinly`,
       validate: (res) => assertStatus(res, 200, "GET /polymarket-tax-csv-koinly"),
@@ -183,6 +193,43 @@ export function buildVerifySpecs(baseUrl = DEFAULT_BASE_URL, { expectedCommitSha
       url: `${clean}/api/tax-export?address=${UNPAID_SAMPLE_WALLET}`,
       validate: async (res) => {
         assertTaxExport402(res.status, await res.json());
+      },
+    },
+    {
+      name: "GET /api/hl-tax-sample?format=koinly",
+      url: `${clean}/api/hl-tax-sample?format=koinly`,
+      validate: async (res) => {
+        assertStatus(res, 200, "GET /api/hl-tax-sample?format=koinly");
+        assertSampleCsv(await res.text(), "koinly");
+      },
+    },
+    {
+      name: "GET /api/hl-tax-export (unpaid 402)",
+      url: `${clean}/api/hl-tax-export?address=${UNPAID_SAMPLE_WALLET}`,
+      validate: async (res) => {
+        assertTaxExport402(res.status, await res.json());
+      },
+    },
+    {
+      name: "GET /api/x402/yc-startups?preview=1",
+      url: `${clean}/api/x402/yc-startups?batches=2026&preview=1&source=internal`,
+      validate: async (res) => {
+        assertStatus(res, 200, "GET /api/x402/yc-startups?preview=1");
+        const j = await res.json();
+        if (!j.preview || !Array.isArray(j.items) || j.items.length !== 3) {
+          throw new Error(`Expected 3 preview items, got ${j?.items?.length}`);
+        }
+      },
+    },
+    {
+      name: "GET /api/x402/yc-startups (unpaid 402)",
+      url: `${clean}/api/x402/yc-startups?batches=2026`,
+      validate: async (res) => {
+        assertStatus(res, 402, "GET /api/x402/yc-startups (unpaid 402)");
+        const j = await res.json();
+        if (Number(j?.priceUsdc) !== 0.02) {
+          throw new Error(`Expected priceUsdc=0.02, got ${j?.priceUsdc}`);
+        }
       },
     },
   ];

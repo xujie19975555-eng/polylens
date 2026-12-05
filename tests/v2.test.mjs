@@ -32,7 +32,7 @@ test("retired hyperliquid paid endpoints return HTTP 410", async () => {
   }
 });
 
-test("MCP server responds to initialize and lists all 6 tools over stdio", async () => {
+test("MCP server responds to initialize and lists all 11 tools over stdio", async () => {
   const proc = spawn("node", ["/Users/xujie/.gemini/antigravity/scratch/polylens/mcp/polylens-mcp.mjs"], {
     stdio: ["pipe", "pipe", "pipe"],
   });
@@ -70,7 +70,12 @@ test("MCP server responds to initialize and lists all 6 tools over stdio", async
     "get_polymarket_whale_tape",
     "get_polymarket_tax_preview",
     "preview_polymarket_tax_events",
+    "preview_hyperliquid_tax_events",
     "get_hyperliquid_funding_arbs",
+    "query_yc_startups_x402",
+    "query_ats_jobs_x402",
+    "query_shopify_products_x402",
+    "query_appstore_painpoints_x402",
     "get_x402_api_manifest",
   ]);
   const previewTool = responses[1].result.tools.find((t) => t.name === "preview_polymarket_tax_events");

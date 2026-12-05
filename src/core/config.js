@@ -11,6 +11,8 @@ export const PRICING = {
   maxBundleWallets: 5,
   x402CallUsdc: 0.05,
   x402CallAtomic: 50_000n,
+  x402DataUsdc: 0.02,
+  x402DataAtomic: 20_000n,
 };
 
 export const ERC20_TRANSFER_TOPIC =

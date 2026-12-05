@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolyLens x402 — Zero-KYC B2B Data APIs &amp; MCP ($0.02 USDC/Call)</title>
+  <meta name="description" content="Zero-KYC, pay-per-call x402 data endpoints settling Base &amp; Polygon USDC directly: Y Combinator 2026 startups, Greenhouse/Lever/Ashby ATS jobs, Shopify catalogs, and Apple App Store 1-3★ pain-point reviews." />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">x402 DATA v3.3</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">← Wallet Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn" style="text-decoration:none;">HL Tax CSV</a>
+        <a href="/x402-data" class="nav-btn active" style="text-decoration:none;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 48px;">
+    <div class="hero">
+      <div class="pill">Zero Accounts · Zero API Keys · Zero KYC · Native Base &amp; Polygon USDC</div>
+      <h1><span class="gradient-text">x402</span> B2B Data APIs &amp; MCP Server</h1>
+      <p class="subtitle">
+        Four zero-proxy JSON endpoints built for AI agents, Clay, n8n &amp; developers. Try every endpoint free via <code>?preview=1</code> (3 live rows),
+        or settle <strong>$0.02 USDC</strong> on Base/Polygon to <code>0xcC52589F7F1E8b95101e8454CeAA3742533f7FF6</code> and pass <code>?tx=0x...</code> or header <code>X-Payment-Tx</code>.
+      </p>
+    </div>
+
+    <section class="tables-grid" id="x402-cards">
+      <div class="card">
+        <div class="pro-eyebrow">$0.02 USDC · UP TO 500 STARTUPS/CALL</div>
+        <h2 style="font-size: 18px; margin: 6px 0;">1. Y Combinator 2026 Startups &amp; B2B Leads</h2>
+        <p class="small muted">Filters 6,400+ YC companies (through Winter/Spring/Summer/Fall 2026), computes lead score, and enriches optional live website emails &amp; ATS boards.</p>
+        <p class="mono small" style="word-break:break-all; margin:8px 0;">GET /api/x402/yc-startups?batches=2026&amp;isHiringOnly=1</p>
+        <button type="button" class="btn-secondary preview-btn" data-url="/api/x402/yc-startups?batches=2026&amp;isHiringOnly=1&amp;preview=1" data-out="out-yc">Run Free 3-Row Preview</button>
+        <pre id="out-yc" class="small mono hidden" style="margin-top:10px; max-height:220px; overflow:auto; background:var(--surface-2); padding:10px; border-radius:8px;"></pre>
+      </div>
+
+      <div class="card">
+        <div class="pro-eyebrow">$0.02 USDC · GREENHOUSE / LEVER / ASHBY</div>
+        <h2 style="font-size: 18px; margin: 6px 0;">2. ATS Jobs &amp; Hiring Intent API</h2>
+        <p class="small muted">Extracts structured open roles, compensation bands, seniority, 34+ tech skills &amp; GTM hiring intent directly from Greenhouse, Lever &amp; Ashby JSON feeds.</p>
+        <p class="mono small" style="word-break:break-all; margin:8px 0;">GET /api/x402/ats-jobs?targets=greenhouse:anthropic,ashby:linear</p>
+        <button type="button" class="btn-secondary preview-btn" data-url="/api/x402/ats-jobs?targets=greenhouse:anthropic,ashby:linear&amp;preview=1" data-out="out-ats">Run Free 3-Row Preview</button>
+        <pre id="out-ats" class="small mono hidden" style="margin-top:10px; max-height:220px; overflow:auto; background:var(--surface-2); padding:10px; border-radius:8px;"></pre>
+      </div>
+
+      <div class="card">
+        <div class="pro-eyebrow">$0.02 USDC · PRICING &amp; SKU STOCK</div>
+        <h2 style="font-size: 18px; margin: 6px 0;">3. Shopify Catalog, Discounts &amp; Stock API</h2>
+        <p class="small muted">Reads public <code>/products.json</code> and collection feeds with automatic discount % math and variant-level inventory availability.</p>
+        <p class="mono small" style="word-break:break-all; margin:8px 0;">GET /api/x402/shopify-products?storeUrls=https://allbirds.com</p>
+        <button type="button" class="btn-secondary preview-btn" data-url="/api/x402/shopify-products?storeUrls=https://allbirds.com&amp;preview=1" data-out="out-shopify">Run Free 3-Row Preview</button>
+        <pre id="out-shopify" class="small mono hidden" style="margin-top:10px; max-height:220px; overflow:auto; background:var(--surface-2); padding:10px; border-radius:8px;"></pre>
+      </div>
+
+      <div class="card">
+        <div class="pro-eyebrow">$0.02 USDC · 1-3★ CHURN SIGNALS</div>
+        <h2 style="font-size: 18px; margin: 6px 0;">4. App Store Pain-Point &amp; Churn API</h2>
+        <p class="small muted">Pulls 1–3★ Apple App Store reviews tagged with pain categories, explicit churn/refund triggers, competitor switches, and severity scores.</p>
+        <p class="mono small" style="word-break:break-all; margin:8px 0;">GET /api/x402/appstore-reviews?appIds=1232780281&amp;countries=us</p>
+        <button type="button" class="btn-secondary preview-btn" data-url="/api/x402/appstore-reviews?appIds=1232780281&amp;countries=us&amp;preview=1" data-out="out-appstore">Run Free 3-Row Preview</button>
+        <pre id="out-appstore" class="small mono hidden" style="margin-top:10px; max-height:220px; overflow:auto; background:var(--surface-2); padding:10px; border-radius:8px;"></pre>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top: 18px;">
+      <div class="pro-eyebrow">AGENT &amp; TERMINAL INTEGRATION</div>
+      <h2 style="font-size: 17px; margin: 6px 0 8px;">cURL x402 Flow &amp; Claude/Cursor MCP Config</h2>
+      <pre class="small mono" style="background:var(--surface-2); padding:12px; border-radius:8px; overflow:auto;"># 1. Inspect unpaid x402 terms (HTTP 402 with Base &amp; Polygon USDC payment spec)
+curl -i "https://polylens-zeta.vercel.app/api/x402/yc-startups?batches=2026&amp;isHiringOnly=1"
+
+# 2. Submit 0.02 USDC Base/Polygon tx hash to unlock full JSON payload
+curl -H "X-Payment-Tx: 0xYOUR_TX_HASH" -H "X-Payment-Chain: base" \
+  "https://polylens-zeta.vercel.app/api/x402/yc-startups?batches=2026&amp;isHiringOnly=1&amp;maxCompanies=200"
+
+# 3. Install latest PolyLens MCP (includes all 4 x402 data tools + Polymarket/HL tax previews)
+npx -y github:xujie19975555-eng/polylens</pre>
+    </section>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="PolyLens Navigation">
+      <a href="/.well-known/x402.json">x402 Manifest</a>
+      <a href="/api/x402/catalog">x402 Data Catalog JSON</a>
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens Zero-KYC x402 API · Settles directly to Base &amp; Polygon USDC</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll(".preview-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const out = document.getElementById(btn.dataset.out);
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Fetching live data...";
+        try {
+          const r = await fetch(btn.dataset.url);
+          const data = await r.json();
+          out.textContent = JSON.stringify(data, null, 2);
+          out.classList.remove("hidden");
+        } catch (err) {
+          out.textContent = "Error: " + (err.message || err);
+          out.classList.remove("hidden");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

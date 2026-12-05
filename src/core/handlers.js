@@ -23,6 +23,16 @@ import {
   computeFifoTaxLedger,
 } from "./tax-fifo.js";
 import {
+  buildHlCpaSummaryTxt,
+  buildHlTaxSampleCsv,
+  buildHyperliquidTaxReport,
+} from "./hl-tax.js";
+import {
+  X402_DATA_ENDPOINTS,
+  buildCanonicalQueryKey,
+  executeX402DataQuery,
+} from "./x402-data.js";
+import {
   claimTxHash,
   getRecentMetrics,
   incrementMetric,
@@ -334,6 +344,7 @@ export async function handleApiRequest({
   const verifyFn = deps.verifyUsdcPayment || verifyUsdcPayment;
   const claimFn = deps.claimTxHash || claimTxHash;
   const taxFn = deps.buildFifoTaxReport || buildFifoTaxReport;
+  const hlTaxFn = deps.buildHyperliquidTaxReport || buildHyperliquidTaxReport;
   const analyzeFn = deps.analyzeWallet || analyzeWallet;
   const metricFn = deps.incrementMetric || incrementMetric;
   const getMetricsFn = deps.getRecentMetrics || getRecentMetrics;
@@ -341,12 +352,83 @@ export async function handleApiRequest({
   const polyBookFn = deps.fetchPolymarketOrderbook || fetchPolymarketOrderbook;
   const runtimeEnv = deps.env || process.env;
 
+  async function requirePaidTx({ resource, description, unpaidDescription, priceUsdc, priceAtomic, scopeKey }) {
+    const txHash = searchParams.get("tx") || getHeader("x-payment-tx") || "";
+    const chain = searchParams.get("chain") || getHeader("x-payment-chain") || "auto";
+    if (!txHash) {
+      return {
+        errorResp: jsonResp(
+          402,
+          buildPaymentRequiredResponse({
+            resource,
+            description: unpaidDescription || description,
+            priceUsdc,
+            priceAtomic,
+          })
+        ),
+      };
+    }
+
+    const verification = await verifyFn({
+      txHash,
+      chain,
+      minAmountAtomic: priceAtomic,
+      maxAgeSeconds: 30 * 24 * 3600,
+    });
+    if (!verification.ok) {
+      return {
+        errorResp: jsonResp(402, {
+          ...buildPaymentRequiredResponse({
+            resource,
+            description: "Payment verification failed.",
+            priceUsdc,
+            priceAtomic,
+          }),
+          verification,
+        }),
+      };
+    }
+
+    const claim = await claimFn({ txHash, scopeKey });
+    if (!claim.ok) {
+      if (claim.reason === "payment_store_unconfigured") {
+        return {
+          errorResp: jsonResp(503, {
+            error: "payment_store_unconfigured",
+            message: claim.message,
+          }),
+        };
+      }
+      return {
+        errorResp: jsonResp(402, {
+          ...buildPaymentRequiredResponse({
+            resource,
+            description: "Transaction hash already redeemed.",
+            priceUsdc,
+            priceAtomic,
+          }),
+          error: "tx_already_used",
+          verification: {
+            ok: false,
+            reason: claim.reason,
+            message: claim.message,
+          },
+        }),
+      };
+    }
+
+    if (!claim.idempotent) {
+      await metricFn("tx_verified");
+    }
+    return { verification, claim };
+  }
+
   try {
     if (pathname === "/api/health" || pathname === "/.well-known/x402.json") {
       return jsonResp(200, {
-        service: "PolyLens Polymarket Audit & 2026 Tax Ledger",
+        service: "PolyLens Crypto Tax & Zero-Proxy x402 Data API",
         status: "ok",
-        version: "3.2.0",
+        version: "3.3.0",
         commitSha: runtimeEnv.VERCEL_GIT_COMMIT_SHA || runtimeEnv.GIT_COMMIT_SHA || null,
         treasury: TREASURY_ADDRESS,
         chains: {
@@ -390,6 +472,29 @@ export async function handleApiRequest({
             maxBundleWallets: PRICING.maxBundleWallets,
             description: `Full 2026 Polymarket FIFO Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax TXF, Harvest Scanner & CPA Summary exports (${PRICING.taxExportUsdc} USDC single / ${PRICING.taxBundleUsdc} USDC up to 5 wallets, replay-protected)`,
           },
+          {
+            path: "/api/hl-tax-preview?address=0x...&year=2026",
+            priceUsdc: 0,
+            description: "Free Hyperliquid perpetuals realized PnL, funding & underwater harvest preview",
+          },
+          {
+            path: "/api/hl-tax-sample?format=koinly|form8949|coinledger|awaken|txf|harvest",
+            priceUsdc: 0,
+            description: "Free Hyperliquid perpetuals sample export (Koinly, Form 8949, CoinLedger, Awaken, TurboTax TXF, Harvest CSV)",
+          },
+          {
+            path: "/api/hl-tax-export?address=0x...&year=2026&tx=0x...",
+            priceUsdc: PRICING.taxExportUsdc,
+            bundlePriceUsdc: PRICING.taxBundleUsdc,
+            maxBundleWallets: PRICING.maxBundleWallets,
+            description: `Full 2026 Hyperliquid Perps Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax TXF, Harvest Sheet & CPA Summary exports (${PRICING.taxExportUsdc} USDC single / ${PRICING.taxBundleUsdc} USDC up to 5 wallets)`,
+          },
+          ...X402_DATA_ENDPOINTS.map((ep) => ({
+            path: ep.path,
+            previewPath: ep.previewPath,
+            priceUsdc: ep.priceUsdc,
+            description: `${ep.description} (${ep.priceUsdc} USDC/call on Base/Polygon or free ?preview=1)`,
+          })),
         ],
       });
     }
@@ -400,6 +505,8 @@ export async function handleApiRequest({
         [
           "wallet_audit",
           "tax_preview",
+          "hl_tax_preview",
+          "x402_preview",
           "pay_click",
           "copy_cta_click",
           "hl_ticket_click",
@@ -531,70 +638,20 @@ export async function handleApiRequest({
       const isBundle = parsed.addresses.length > 1;
       const priceUsdc = isBundle ? PRICING.taxBundleUsdc : PRICING.taxExportUsdc;
       const priceAtomic = isBundle ? PRICING.taxBundleAtomic : PRICING.taxExportAtomic;
-      const txHash = searchParams.get("tx") || getHeader("x-payment-tx") || "";
-      const chain = searchParams.get("chain") || getHeader("x-payment-chain") || "auto";
-
-      if (!txHash) {
-        return jsonResp(
-          402,
-          buildPaymentRequiredResponse({
-            resource: "/api/tax-export",
-            description: isBundle
-              ? `Full ${year} Polymarket Multi-Wallet Bundle (${parsed.addresses.length} wallets) FIFO Tax CSVs`
-              : `Full ${year} Polymarket FIFO Koinly CSV & detailed accountant ledger`,
-            priceUsdc,
-            priceAtomic,
-          })
-        );
-      }
-
-      const verification = await verifyFn({
-        txHash,
-        chain,
-        minAmountAtomic: priceAtomic,
-        maxAgeSeconds: 30 * 24 * 3600,
-      });
-      if (!verification.ok) {
-        return jsonResp(402, {
-          ...buildPaymentRequiredResponse({
-            resource: "/api/tax-export",
-            description: "Payment verification failed.",
-            priceUsdc,
-            priceAtomic,
-          }),
-          verification,
-        });
-      }
-
       const sortedWallets = [...parsed.addresses].sort().join(",");
       const scopeKey = `tax-export:${sortedWallets}:${String(year).trim().toLowerCase()}`;
-      const claim = await claimFn({ txHash, scopeKey });
-      if (!claim.ok) {
-        if (claim.reason === "payment_store_unconfigured") {
-          return jsonResp(503, {
-            error: "payment_store_unconfigured",
-            message: claim.message,
-          });
-        }
-        return jsonResp(402, {
-          ...buildPaymentRequiredResponse({
-            resource: "/api/tax-export",
-            description: "Transaction hash already redeemed.",
-            priceUsdc,
-            priceAtomic,
-          }),
-          error: "tx_already_used",
-          verification: {
-            ok: false,
-            reason: claim.reason,
-            message: claim.message,
-          },
-        });
-      }
 
-      if (!claim.idempotent) {
-        await metricFn("tx_verified");
-      }
+      const gate = await requirePaidTx({
+        resource: "/api/tax-export",
+        unpaidDescription: isBundle
+          ? `Full ${year} Polymarket Multi-Wallet Bundle (${parsed.addresses.length} wallets) FIFO Tax CSVs`
+          : `Full ${year} Polymarket FIFO Koinly CSV & detailed accountant ledger`,
+        priceUsdc,
+        priceAtomic,
+        scopeKey,
+      });
+      if (gate.errorResp) return gate.errorResp;
+
       const targetArg = isBundle ? parsed.addresses : parsed.addresses[0];
       const report = await taxFn(targetArg, { year, full: true });
       const cpaSummaryTxt =
@@ -607,13 +664,174 @@ export async function handleApiRequest({
           harvestableLossUsdc: report.harvestableLossUsdc,
         });
       return jsonResp(200, {
-        paymentVerified: verification,
-        idempotent: claim.idempotent,
+        paymentVerified: gate.verification,
+        idempotent: gate.claim.idempotent,
         walletCount: parsed.addresses.length,
         isBundle,
         priceUsdc,
         ...report,
         cpaSummaryTxt,
+      });
+    }
+
+    if (pathname === "/api/hl-tax-sample") {
+      const rawFormat = String(searchParams.get("format") || "koinly").trim().toLowerCase();
+      const format = ["form8949", "coinledger", "awaken", "txf", "harvest"].includes(rawFormat)
+        ? rawFormat
+        : "koinly";
+      const payload = buildHlTaxSampleCsv(format);
+      const isTxf = format === "txf";
+      return {
+        status: 200,
+        headers: {
+          "Content-Type": isTxf ? "text/plain; charset=utf-8" : "text/csv; charset=utf-8",
+          "Content-Disposition": isTxf
+            ? 'attachment; filename="polylens-hl-sample-turbotax.txf"'
+            : `attachment; filename="polylens-hl-sample-${format}.csv"`,
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "public, max-age=300",
+        },
+        body: payload,
+      };
+    }
+
+    if (pathname === "/api/hl-tax-preview") {
+      const parsed = parseTaxWallets(searchParams.get("address") || "");
+      if (!parsed.ok) {
+        return jsonResp(400, {
+          error: parsed.error,
+          message: parsed.message,
+        });
+      }
+      const year = searchParams.get("year") || "2026";
+      const isBundle = parsed.addresses.length > 1;
+      const targetArg = isBundle ? parsed.addresses : parsed.addresses[0];
+      const report = await hlTaxFn(targetArg, { year, full: false });
+      if (searchParams.get("source") !== "internal") {
+        await metricFn("hl_tax_preview");
+      }
+      return jsonResp(
+        200,
+        {
+          walletCount: parsed.addresses.length,
+          isBundle,
+          priceUsdc: isBundle ? PRICING.taxBundleUsdc : PRICING.taxExportUsdc,
+          ...report,
+        },
+        { "Cache-Control": "public, max-age=30" }
+      );
+    }
+
+    if (pathname === "/api/hl-tax-export") {
+      const parsed = parseTaxWallets(searchParams.get("address") || "");
+      if (!parsed.ok) {
+        return jsonResp(400, {
+          error: parsed.error,
+          message: parsed.message,
+        });
+      }
+      const year = searchParams.get("year") || "2026";
+      const isBundle = parsed.addresses.length > 1;
+      const priceUsdc = isBundle ? PRICING.taxBundleUsdc : PRICING.taxExportUsdc;
+      const priceAtomic = isBundle ? PRICING.taxBundleAtomic : PRICING.taxExportAtomic;
+      const sortedWallets = [...parsed.addresses].sort().join(",");
+      const scopeKey = `hl-tax-export:${sortedWallets}:${String(year).trim().toLowerCase()}`;
+
+      const gate = await requirePaidTx({
+        resource: "/api/hl-tax-export",
+        unpaidDescription: isBundle
+          ? `Full ${year} Hyperliquid Multi-Wallet Bundle (${parsed.addresses.length} wallets) Perps Tax CSVs`
+          : `Full ${year} Hyperliquid Perps Koinly, Form 8949, CoinLedger, Awaken & TXF Tax Exports`,
+        priceUsdc,
+        priceAtomic,
+        scopeKey,
+      });
+      if (gate.errorResp) return gate.errorResp;
+
+      const targetArg = isBundle ? parsed.addresses : parsed.addresses[0];
+      const report = await hlTaxFn(targetArg, { year, full: true });
+      const cpaSummaryTxt =
+        report.cpaSummaryTxt ||
+        buildHlCpaSummaryTxt(report, {
+          addresses: report.addresses || parsed.addresses,
+        });
+      return jsonResp(200, {
+        paymentVerified: gate.verification,
+        idempotent: gate.claim.idempotent,
+        walletCount: parsed.addresses.length,
+        isBundle,
+        priceUsdc,
+        ...report,
+        cpaSummaryTxt,
+      });
+    }
+
+    if (pathname === "/api/x402/catalog") {
+      return jsonResp(
+        200,
+        {
+          service: "PolyLens Zero-KYC B2B x402 Data APIs",
+          treasury: TREASURY_ADDRESS,
+          chains: ["base", "polygon"],
+          priceUsdcPerCall: PRICING.x402DataUsdc,
+          endpoints: X402_DATA_ENDPOINTS,
+        },
+        { "Cache-Control": "public, max-age=120" }
+      );
+    }
+
+    if (pathname.startsWith("/api/x402/")) {
+      const slug = pathname.slice("/api/x402/".length).replace(/\/+$/, "");
+      const spec = X402_DATA_ENDPOINTS.find((e) => e.slug === slug);
+      if (!spec) {
+        return jsonResp(404, { error: "not_found", path: pathname });
+      }
+      const isPreview = ["1", "true", "yes"].includes(
+        String(searchParams.get("preview") || "").trim().toLowerCase()
+      );
+      if (isPreview) {
+        const result = await executeX402DataQuery(slug, searchParams, { isPreview: true, deps });
+        if (searchParams.get("source") !== "internal") {
+          await metricFn("x402_preview");
+        }
+        return jsonResp(
+          200,
+          {
+            preview: true,
+            endpoint: spec.path,
+            priceUsdc: spec.priceUsdc,
+            payTo: TREASURY_ADDRESS,
+            totalMatched: result.totalMatched,
+            summary: result.summary,
+            items: result.items.slice(0, 3),
+            upgradeHint: `Send ${spec.priceUsdc} USDC on Base/Polygon to ${TREASURY_ADDRESS} and call ${spec.path} with ?tx=0x... or X-Payment-Tx header (omit preview=1).`,
+          },
+          { "Cache-Control": "public, max-age=30" }
+        );
+      }
+
+      const queryKey = buildCanonicalQueryKey(searchParams);
+      const scopeKey = `x402:${slug}:${queryKey}`;
+      const gate = await requirePaidTx({
+        resource: spec.path,
+        unpaidDescription: `${spec.title} (${spec.priceUsdc} USDC per query)`,
+        priceUsdc: PRICING.x402DataUsdc,
+        priceAtomic: PRICING.x402DataAtomic,
+        scopeKey,
+      });
+      if (gate.errorResp) return gate.errorResp;
+
+      const result = await executeX402DataQuery(slug, searchParams, { isPreview: false, deps });
+      return jsonResp(200, {
+        preview: false,
+        endpoint: spec.path,
+        paymentVerified: gate.verification,
+        idempotent: gate.claim.idempotent,
+        priceUsdc: spec.priceUsdc,
+        totalMatched: result.totalMatched,
+        exportedCount: result.items.length,
+        summary: result.summary,
+        items: result.items,
       });
     }
 

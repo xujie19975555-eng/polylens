@@ -4,6 +4,8 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/tax-export", "destination": "/tax-export.html" },
+    { "source": "/hyperliquid-tax-export", "destination": "/hyperliquid-tax-export.html" },
+    { "source": "/x402-data", "destination": "/x402-data.html" },
     { "source": "/polymarket-tax-csv-koinly", "destination": "/polymarket-tax-csv-koinly.html" },
     { "source": "/polymarket-form-8949-tax", "destination": "/polymarket-form-8949-tax.html" },
     { "source": "/kalshi-vs-polymarket-tax", "destination": "/kalshi-vs-polymarket-tax.html" },

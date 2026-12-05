@@ -1,7 +1,10 @@
 # PolyLens — Free Polymarket Audit & 2026 FIFO Koinly Tax CSV
 
 > Live App: https://polylens-zeta.vercel.app
-> 2026 FIFO Tax CSV Export: https://polylens-zeta.vercel.app/tax-export
+> Polymarket 2026 FIFO Tax CSV Export: https://polylens-zeta.vercel.app/tax-export
+> Hyperliquid 2026 Perps Tax CSV Export: https://polylens-zeta.vercel.app/hyperliquid-tax-export
+> Zero-KYC x402 B2B Data APIs ($0.02 USDC/call): https://polylens-zeta.vercel.app/x402-data
+> x402 Data Catalog JSON: https://polylens-zeta.vercel.app/api/x402/catalog
 > Koinly CSV Guide: https://polylens-zeta.vercel.app/polymarket-tax-csv-koinly
 > IRS Form 8949 Tax Guide: https://polylens-zeta.vercel.app/polymarket-form-8949-tax
 > Kalshi vs Polymarket Tax Guide: https://polylens-zeta.vercel.app/kalshi-vs-polymarket-tax

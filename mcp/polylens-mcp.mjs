@@ -59,6 +59,23 @@ const TOOLS = [
     },
   },
   {
+    name: "preview_hyperliquid_tax_events",
+    description:
+      "Read-only preview of Hyperliquid perpetuals realized closing PnL, USDC fees, hourly funding totals, and pre-Dec 31 underwater tax-loss harvest targets for 1-5 comma-separated 0x addresses via /api/hl-tax-preview.",
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: "object",
+      properties: {
+        address: {
+          type: "string",
+          description: "42-character 0x Hyperliquid wallet address, or up to 5 comma-separated 0x addresses",
+        },
+        year: { type: "string", description: "Tax year such as 2026, 2025, or all (default 2026)" },
+      },
+      required: ["address"],
+    },
+  },
+  {
     name: "get_hyperliquid_funding_arbs",
     description:
       "Fetch live Hyperliquid perpetual markets ranked by extreme annualized funding-rate APR for delta-neutral funding arbitrage.",
@@ -66,6 +83,73 @@ const TOOLS = [
       type: "object",
       properties: {
         minVol: { type: "number", description: "Minimum 24h volume in USD (default 500000)" },
+      },
+    },
+  },
+  {
+    name: "query_yc_startups_x402",
+    description:
+      "Query 6,400+ Y Combinator startups (through 2026 batches) with B2B lead scoring. Free 3-row live preview by default; supply a Base/Polygon 0.02 USDC tx hash to unlock full dataset (up to 500 rows).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        batches: { type: "string", description: "Comma-separated batches/years/shortcodes (default '2026', or 'all')" },
+        industries: { type: "string", description: "Optional comma-separated industries (e.g. 'B2B,Fintech')" },
+        keywords: { type: "string", description: "Optional comma-separated search keywords" },
+        isHiringOnly: { type: "boolean", description: "Keep only actively hiring startups" },
+        maxCompanies: { type: "number", description: "Max rows to return when paid (1-500, default 50)" },
+        tx: { type: "string", description: "Optional 0.02 USDC Base/Polygon payment tx hash for full output" },
+        chain: { type: "string", description: "Optional chain ('base', 'polygon', or 'auto')" },
+      },
+    },
+  },
+  {
+    name: "query_ats_jobs_x402",
+    description:
+      "Scrape live open roles, salaries, tech stack tags, and B2B hiring intent directly from Greenhouse, Lever & Ashby APIs. Free 3-row live preview without tx; pass 0.02 USDC tx hash for full dataset.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        targets: { type: "string", description: "Comma-separated career URLs, provider:slug, or company slugs (e.g. 'greenhouse:anthropic,lever:palantir,ashby:linear')" },
+        keywords: { type: "string", description: "Optional comma-separated title/skill keywords" },
+        remoteOnly: { type: "boolean", description: "Keep only remote-eligible roles" },
+        maxJobsPerCompany: { type: "number", description: "Max jobs per board when paid (1-100, default 25)" },
+        tx: { type: "string", description: "Optional 0.02 USDC Base/Polygon payment tx hash for full output" },
+        chain: { type: "string", description: "Optional chain ('base', 'polygon', or 'auto')" },
+      },
+    },
+  },
+  {
+    name: "query_shopify_products_x402",
+    description:
+      "Extract live Shopify product catalogs, compare-at discounts, and SKU inventory rates from /products.json feeds. Free 3-row live preview without tx; pass 0.02 USDC tx hash for full dataset.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        storeUrls: { type: "string", description: "Comma-separated Shopify store domains, URLs, or collection URLs (e.g. 'allbirds.com,gymshark.com')" },
+        keywords: { type: "string", description: "Optional comma-separated product keywords" },
+        onSaleOnly: { type: "boolean", description: "Keep only discounted products" },
+        inStockOnly: { type: "boolean", description: "Skip out-of-stock products" },
+        maxProductsPerStore: { type: "number", description: "Max products per store when paid (1-150, default 50)" },
+        tx: { type: "string", description: "Optional 0.02 USDC Base/Polygon payment tx hash for full output" },
+        chain: { type: "string", description: "Optional chain ('base', 'polygon', or 'auto')" },
+      },
+    },
+  },
+  {
+    name: "query_appstore_painpoints_x402",
+    description:
+      "Extract 1-3 star Apple App Store complaints tagged with pain categories, churn signals, competitor switches & feature requests. Free 3-row live preview without tx; pass 0.02 USDC tx hash for full dataset.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        appIds: { type: "string", description: "Comma-separated Apple trackIds, URLs, or app names (e.g. '1232780281')" },
+        searchTerms: { type: "string", description: "Optional comma-separated App Store search queries" },
+        countries: { type: "string", description: "Comma-separated storefront codes (default 'us')" },
+        maxRating: { type: "number", description: "Max star rating 1-5 (default 3)" },
+        churnOnly: { type: "boolean", description: "Keep only reviews with explicit churn/switch signals" },
+        tx: { type: "string", description: "Optional 0.02 USDC Base/Polygon payment tx hash for full output" },
+        chain: { type: "string", description: "Optional chain ('base', 'polygon', or 'auto')" },
       },
     },
   },
@@ -82,13 +166,30 @@ const TOOLS = [
 
 async function callApi(path) {
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "User-Agent": "PolyLens-MCP/2.0" },
+    headers: { "User-Agent": "PolyLens-MCP/2.2" },
   });
   const text = await res.text();
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}: ${text.slice(0, 300)}`);
   }
   return text;
+}
+
+function buildX402Query(basePath, args = {}, fields = []) {
+  const sp = new URLSearchParams();
+  for (const key of fields) {
+    const val = args[key];
+    if (val !== undefined && val !== null && String(val).trim() !== "") {
+      sp.set(key, String(val));
+    }
+  }
+  if (args.tx) {
+    sp.set("tx", String(args.tx).trim());
+    if (args.chain) sp.set("chain", String(args.chain).trim());
+  } else {
+    sp.set("preview", "1");
+  }
+  return `${basePath}?${sp.toString()}`;
 }
 
 async function executeTool(name, args = {}) {
@@ -161,10 +262,88 @@ async function executeTool(name, args = {}) {
         2
       );
     }
+    case "preview_hyperliquid_tax_events": {
+      const rawAddress = String(args.address || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(",");
+      if (!rawAddress) {
+        throw new Error("address is required (one 0x wallet or up to 5 comma-separated 0x wallets)");
+      }
+      const year = String(args.year || "2026").trim() || "2026";
+      const rawJson = await callApi(
+        `/api/hl-tax-preview?address=${encodeURIComponent(rawAddress)}&year=${encodeURIComponent(year)}`
+      );
+      let preview;
+      try {
+        preview = JSON.parse(rawJson);
+      } catch {
+        return rawJson;
+      }
+      const taxExportUrl = `${API_BASE}/hyperliquid-tax-export?w=${encodeURIComponent(preview.inputAddress || rawAddress)}`;
+      const priceUsdc = preview.priceUsdc ?? (preview.isBundle ? 29 : 15);
+      return JSON.stringify(
+        {
+          ...preview,
+          taxExportUrl,
+          sampleCsvUrls: {
+            koinly: `${API_BASE}/api/hl-tax-sample?format=koinly`,
+            form8949: `${API_BASE}/api/hl-tax-sample?format=form8949`,
+            coinledger: `${API_BASE}/api/hl-tax-sample?format=coinledger`,
+            awaken: `${API_BASE}/api/hl-tax-sample?format=awaken`,
+            txf: `${API_BASE}/api/hl-tax-sample?format=txf`,
+            harvest: `${API_BASE}/api/hl-tax-sample?format=harvest`,
+          },
+          routingNote: `Found ${Number(preview.totalEventsCount || 0)} ${year} Hyperliquid perp/funding events. Inspect free samples or unlock full tax exports (${priceUsdc} USDC) at ${taxExportUrl}`,
+        },
+        null,
+        2
+      );
+    }
     case "get_hyperliquid_funding_arbs": {
       const minVol = Number(args.minVol || 500000);
       return callApi(`/api/hyperliquid/funding?minVol=${minVol}`);
     }
+    case "query_yc_startups_x402":
+      return callApi(
+        buildX402Query("/api/x402/yc-startups", args, [
+          "batches",
+          "industries",
+          "keywords",
+          "isHiringOnly",
+          "maxCompanies",
+        ])
+      );
+    case "query_ats_jobs_x402":
+      return callApi(
+        buildX402Query("/api/x402/ats-jobs", args, [
+          "targets",
+          "keywords",
+          "remoteOnly",
+          "maxJobsPerCompany",
+        ])
+      );
+    case "query_shopify_products_x402":
+      return callApi(
+        buildX402Query("/api/x402/shopify-products", args, [
+          "storeUrls",
+          "keywords",
+          "onSaleOnly",
+          "inStockOnly",
+          "maxProductsPerStore",
+        ])
+      );
+    case "query_appstore_painpoints_x402":
+      return callApi(
+        buildX402Query("/api/x402/appstore-reviews", args, [
+          "appIds",
+          "searchTerms",
+          "countries",
+          "maxRating",
+          "churnOnly",
+        ])
+      );
     case "get_x402_api_manifest":
       return callApi("/.well-known/x402.json");
     default:
@@ -198,7 +377,7 @@ rl.on("line", async (line) => {
         result: {
           protocolVersion: "2024-11-05",
           capabilities: { tools: {} },
-          serverInfo: { name: "polylens-mcp", version: "2.1.0" },
+          serverInfo: { name: "polylens-mcp", version: "2.2.0" },
         },
       });
       return;

@@ -249,16 +249,22 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
     if (url.includes("format=form8949")) {
       return new Response("Description of Property,Date Acquired,Date Sold or Disposed\n", { status: 200 });
     }
-    if (url.includes("/api/tax-export")) {
+    if (url.includes("/api/tax-export") || url.includes("/api/hl-tax-export")) {
       return new Response(JSON.stringify({ error: "payment_required", priceUsdc: 15 }), { status: 402 });
+    }
+    if (url.includes("/api/x402/yc-startups") && url.includes("preview=1")) {
+      return new Response(JSON.stringify({ preview: true, items: [{}, {}, {}] }), { status: 200 });
+    }
+    if (url.includes("/api/x402/yc-startups")) {
+      return new Response(JSON.stringify({ error: "payment_required", priceUsdc: 0.02 }), { status: 402 });
     }
     return new Response("<html>ok</html>", { status: 200 });
   };
 
   const passSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: okFetch });
   assert.equal(passSummary.ok, true);
-  assert.equal(passSummary.passed, 13);
-  assert.equal(passSummary.total, 13);
+  assert.equal(passSummary.passed, 19);
+  assert.equal(passSummary.total, 19);
 
   const badFetch = async (url) => {
     if (url.includes("/api/metrics")) return new Response(JSON.stringify({ backend: "unconfigured" }), { status: 200 });
@@ -266,7 +272,7 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
   };
   const failSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: badFetch });
   assert.equal(failSummary.ok, false);
-  assert.equal(failSummary.passed, 12);
+  assert.equal(failSummary.passed, 18);
 });
 
 test("buildXDrafts enforces <=255 char main tweet and includes tax-export + wallet URLs in reply", () => {
@@ -656,8 +662,14 @@ test("waitForCommitSha and runVerifyChecks handle stale SHA retries and timeout 
     if (url.includes("format=form8949")) {
       return new Response("Description of Property,Date Acquired,Date Sold or Disposed\n", { status: 200 });
     }
-    if (url.includes("/api/tax-export")) {
+    if (url.includes("/api/tax-export") || url.includes("/api/hl-tax-export")) {
       return new Response(JSON.stringify({ error: "payment_required", priceUsdc: 15 }), { status: 402 });
+    }
+    if (url.includes("/api/x402/yc-startups") && url.includes("preview=1")) {
+      return new Response(JSON.stringify({ preview: true, items: [{}, {}, {}] }), { status: 200 });
+    }
+    if (url.includes("/api/x402/yc-startups")) {
+      return new Response(JSON.stringify({ error: "payment_required", priceUsdc: 0.02 }), { status: 402 });
     }
     return new Response("<html>ok</html>", { status: 200 });
   };
@@ -671,7 +683,7 @@ test("waitForCommitSha and runVerifyChecks handle stale SHA retries and timeout 
     sleepImpl: async () => {},
   });
   assert.equal(okRes.ok, true);
-  assert.equal(okRes.passed, 13);
+  assert.equal(okRes.passed, 19);
   assert.equal(healthCalls, 3);
 
   const staleFetch = async () =>

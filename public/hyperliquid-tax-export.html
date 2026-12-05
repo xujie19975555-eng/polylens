@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolyLens — 2026 Hyperliquid Perps Tax CSV (Koinly, Awaken, Form 8949, TurboTax TXF)</title>
+  <meta name="description" content="Export realized perpetual closing PnL, USDC fees, hourly funding payments, Form 8949, Koinly, CoinLedger, Awaken &amp; TurboTax TXF directly from public Hyperliquid L1 history. Zero signup, direct Base/Polygon USDC." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/hyperliquid-tax-export" />
+  <meta property="og:title" content="PolyLens — 2026 Hyperliquid Perps Tax CSV &amp; Loss-Harvest Export" />
+  <meta property="og:description" content="Preview your 2026 Hyperliquid perp fills, hourly funding, fees &amp; underwater open positions free — unlock Koinly, Awaken, Form 8949 &amp; TXF exports for 15 USDC." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">HL PERP TAX v3.3</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">← Polymarket Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn active" style="text-decoration:none;">HL Tax CSV (15 USDC)</a>
+        <a href="/x402-data" class="nav-btn" style="text-decoration:none; color: var(--accent-2); font-weight:700;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 48px;">
+    <div class="hero">
+      <div class="pill">Hyperliquid L1 Fills &amp; Hourly Funding · Pre-Dec 31 Perp Loss Harvest · No API Keys</div>
+      <h1>2026 <span class="gradient-text">Hyperliquid</span> Perp Tax &amp; Funding CSV</h1>
+      <p class="subtitle">
+        Reconstructs chronological <code>userFillsByTime</code> closes, net USDC trading fees, hourly <code>userFunding</code> payments, and underwater open perps before Dec 31.
+        Preview 2026 totals free — unlock all 7 tax exports for <strong>15 USDC</strong>.
+      </p>
+
+      <form id="hl-tax-form" class="search-box">
+        <input id="hl-tax-wallet" type="text" placeholder="Paste 1 Hyperliquid wallet or up to 5 comma-separated wallets (0x..., 0x...)" spellcheck="false" />
+        <select id="hl-tax-year" style="background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:0 12px; font-weight:600;">
+          <option value="2026" selected>2026</option>
+          <option value="2025">2025</option>
+          <option value="all">All Years</option>
+        </select>
+        <button type="submit" id="hl-tax-btn" class="btn-primary">Scan HL 2026 Taxes Free</button>
+      </form>
+      <div class="whale-row">
+        <span class="whale-label">1-click demo:</span>
+        <button type="button" class="chip" id="hl-sample-btn">Active Perp Trader (0x522b...0e0)</button>
+        <span class="small muted">Single wallet: 15 USDC · Multi-wallet bundle (2–5): 29 USDC</span>
+      </div>
+      <div id="hl-tax-error" class="error-banner hidden"></div>
+    </div>
+
+    <section class="tables-grid" style="margin-bottom: 18px;">
+      <div class="card" style="border-color: rgba(16,185,129,0.35); background: linear-gradient(135deg, rgba(16,185,129,0.08), var(--surface) 60%);">
+        <div class="pro-eyebrow" style="color: var(--green);">INSPECT SAMPLE EXPORTS FREE</div>
+        <h2 style="font-size: 17px; margin: 6px 0 8px;">Exact Koinly, Awaken &amp; IRS Form 8949 Specs</h2>
+        <p class="small muted" style="margin: 0 0 10px;">
+          Hyperliquid perpetuals emit separate realized close fills (with USDC taker/maker fees) and hourly funding payments. Download our deterministic sample files first before unlocking:
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a href="/api/hl-tax-sample?format=koinly" download="polylens-hl-sample-koinly.csv" class="btn-secondary">Sample Koinly CSV</a>
+          <a href="/api/hl-tax-sample?format=awaken" download="polylens-hl-sample-awaken.csv" class="btn-secondary">Sample Awaken CSV</a>
+          <a href="/api/hl-tax-sample?format=form8949" download="polylens-hl-sample-form8949.csv" class="btn-secondary">Sample Form 8949 CSV</a>
+          <a href="/api/hl-tax-sample?format=coinledger" download="polylens-hl-sample-coinledger.csv" class="btn-secondary">Sample CoinLedger CSV</a>
+          <a href="/api/hl-tax-sample?format=txf" download="polylens-hl-sample-turbotax.txf" class="btn-secondary">Sample TurboTax TXF</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="pro-eyebrow">WHY TRADERS CHOOSE DIRECT USDC</div>
+        <h2 style="font-size: 17px; margin: 6px 0 8px;">No Subscription, No API Secrets, Zero KYC</h2>
+        <p class="small muted" style="margin: 0 0 8px;">
+          Most crypto tax SaaS platforms charge $99–$299/yr on high-frequency perp fill counts. PolyLens reads public Hyperliquid L1 fills directly by wallet address with no exchange API key and unlocks full CSV/TXF/CPA reports for a flat <strong>15 USDC</strong> on Base or Polygon.
+        </p>
+        <p class="small muted" style="margin: 0;">
+          Also trade on Polymarket? <a href="/tax-export" style="color:var(--accent-2);">Switch to Polymarket FIFO Tax Export →</a>
+        </p>
+      </div>
+    </section>
+
+    <div id="hl-tax-loading" class="loading-state hidden">
+      <div class="spinner"></div>
+      <p>Fetching Hyperliquid fills, hourly funding ledger &amp; open perpetual positions...</p>
+    </div>
+
+    <div id="hl-tax-results" class="hidden">
+      <div id="hl-truncation-alert" class="alert-banner hidden" style="border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.12); color: #fde68a;"></div>
+
+      <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 16px;">
+        <div class="card kpi">
+          <div class="muted-label">TAXABLE EVENTS (<span id="hl-year-lbl">2026</span>)</div>
+          <div id="hl-events-count" class="kpi-value">—</div>
+          <div id="hl-wl-split" class="kpi-sub">—</div>
+        </div>
+        <div class="card kpi">
+          <div class="muted-label">COMBINED NET PNL</div>
+          <div id="hl-net" class="kpi-value">—</div>
+          <div id="hl-direction" class="kpi-sub">—</div>
+        </div>
+        <div class="card kpi">
+          <div class="muted-label">GAINS / LOSSES / FEES</div>
+          <div id="hl-gains" class="kpi-value">—</div>
+          <div id="hl-losses" class="kpi-sub">—</div>
+        </div>
+        <div class="card kpi">
+          <div class="muted-label">HARVESTABLE OPEN PERPS</div>
+          <div id="hl-harvest-kpi" class="kpi-value">—</div>
+          <div id="hl-meta" class="kpi-sub">—</div>
+        </div>
+      </div>
+
+      <div id="hl-harvest-card" class="card hidden" style="margin-bottom: 16px; border-color: rgba(245,158,11,0.4); background: linear-gradient(135deg, rgba(245,158,11,0.08), var(--surface) 60%);">
+        <div class="section-head" style="margin-bottom: 8px;">
+          <div>
+            <div class="pro-eyebrow" style="color: #fbbf24;">PRE-DEC 31 PERP LOSS-HARVEST SCANNER · <span id="hl-harvest-countdown">—</span></div>
+            <h2 style="font-size: 17px; margin: 4px 0 0;">Underwater Open Positions You Can Realize in 2026: <span id="hl-harvest-total" class="neg">—</span></h2>
+          </div>
+          <span id="hl-harvest-pill" class="tier-pill free">0 positions</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Coin / Side</th>
+                <th class="num">Size</th>
+                <th class="num">Entry Px</th>
+                <th class="num">Unrealized PnL</th>
+              </tr>
+            </thead>
+            <tbody id="hl-harvest-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="hl-paywall" class="card pro-card">
+        <div class="pro-left">
+          <div class="pro-eyebrow">ONE-TIME UNLOCK · BOUND TO YOUR WALLET · ANTI-REPLAY PROTECTED</div>
+          <h2>Unlock All 7 Hyperliquid Tax Files — <span id="hl-price-label" class="accent">15 USDC</span></h2>
+          <ul class="pro-list">
+            <li><strong>Complete Fills &amp; Hourly Funding Ledger</strong> (<span id="hl-locked-note">locked rows</span>)</li>
+            <li><strong>Awaken Tax CSV</strong> (official <code>close_position</code> &amp; <code>funding_payment</code> tags)</li>
+            <li><strong>Koinly CSV</strong> using signed <code>realized gain</code> / <code>reward</code> / <code>cost</code> rows</li>
+            <li><strong>IRS Form 8949 CSV &amp; TurboTax Desktop TXF (V042)</strong> (<code>N711</code> Short-Term)</li>
+            <li><strong>CoinLedger CSV, Harvest Sheet CSV &amp; CPA Summary TXT</strong></li>
+          </ul>
+          <p class="muted small" style="margin-top:10px;">
+            Informational ledger only — not formal tax advice. Verified directly on Base or Polygon USDC.
+          </p>
+        </div>
+        <div class="pro-right">
+          <div class="chain-toggle">
+            <button type="button" class="chain-btn active" data-chain="base">Base USDC</button>
+            <button type="button" class="chain-btn" data-chain="polygon">Polygon USDC</button>
+            <button type="button" class="chain-btn" data-chain="polygon_e">Polygon USDC.e</button>
+          </div>
+          <button id="hl-wallet-pay-btn" class="btn-primary full-width">Pay 15 USDC with Browser Wallet</button>
+          <div class="divider"><span id="hl-manual-divider">or send 15 USDC manually &amp; paste tx hash</span></div>
+          <div class="copy-row">
+            <code>0xcC52589F7F1E8b95101e8454CeAA3742533f7FF6</code>
+            <button type="button" id="hl-copy-btn" class="btn-mini">Copy</button>
+          </div>
+          <div class="verify-row">
+            <input id="hl-tx-input" type="text" placeholder="Paste 0x transaction hash..." spellcheck="false" />
+            <button type="button" id="hl-verify-btn" class="btn-secondary">Verify</button>
+          </div>
+          <div id="hl-pay-status" class="pay-status hidden"></div>
+        </div>
+      </div>
+
+      <div id="hl-unlocked-bar" class="card unlocked-bar hidden">
+        <div>
+          <strong>Full 2026 Hyperliquid Tax Ledger Unlocked!</strong>
+          <span id="hl-tx-info" class="muted small"></span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="hl-dl-awaken" class="btn-primary">Download Awaken CSV</button>
+          <button id="hl-dl-koinly" class="btn-secondary">Download Koinly CSV</button>
+          <button id="hl-dl-form8949" class="btn-secondary">IRS Form 8949 CSV</button>
+          <button id="hl-dl-coinledger" class="btn-secondary">CoinLedger CSV</button>
+          <button id="hl-dl-txf" class="btn-secondary">TurboTax TXF</button>
+          <button id="hl-dl-detail" class="btn-secondary">Accountant CSV</button>
+          <button id="hl-dl-harvest" class="btn-secondary">Harvest CSV</button>
+          <button id="hl-dl-cpa" class="btn-ghost">CPA Summary TXT</button>
+          <button id="hl-print-btn" class="btn-ghost">Print / PDF</button>
+        </div>
+      </div>
+
+      <div class="card section-card">
+        <div class="section-head">
+          <h2>Perpetual Closes &amp; Funding Ledger</h2>
+          <span id="hl-tier-pill" class="tier-pill free">PREVIEW (AMOUNTS REDACTED)</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date (UTC)</th>
+                <th>Type</th>
+                <th>Market / Dir</th>
+                <th class="num">Size @ Px</th>
+                <th class="num">Fee</th>
+                <th class="num">Net PnL</th>
+                <th class="num">Tx</th>
+              </tr>
+            </thead>
+            <tbody id="hl-tax-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="PolyLens Navigation">
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+      <a href="/x402-data">Zero-KYC x402 Data APIs</a>
+      <a href="/">Wallet Audit</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens Hyperliquid Tax Export · Informational perp &amp; funding ledger (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+
+  <script src="/hyperliquid-tax-export.js" type="module"></script>
+</body>
+</html>
