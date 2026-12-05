@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-05 — v3.6.6 Wash-Sale Tax Rules SEO Guide & Backlog Reconciliation
+- **New SEO Guide (`public/polymarket-wash-sale-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/polymarket-wash-sale-tax` explaining IRC Section 1091 wash-sale rules vs non-security ERC-1155 prediction event contracts, `$0` losing CTF redemption offsets, Pre-Dec 31 harvest posture, and structured `FAQPage` JSON-LD schema.
+  - Added `/polymarket-wash-sale-tax` to unified `.footer-links` navigation across all 10 tax cluster HTML pages and added `GET /polymarket-wash-sale-tax` to `scripts/verify-live.mjs`.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Expanded SEO cluster cross-link test and `verify-live.mjs` unit assertion (`13` routes), plus `FAQPage` JSON-LD validation for `public/polymarket-wash-sale-tax.html` (`62/62` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-05.md`, `ops/drafts/2026-12-05.md`):**
+  - Shipped commit `603f685` to `origin main`, verified `verify-live.mjs --expect-head` (`13/13` passed).
+  - Marked `polymarket-wash-sale-tax-seo` as `done`, reconciled already-live `polymarket-turbotax-txf-seo`, `polymarket-coinledger-awaken-seo`, and `polymarket-koinly-zero-basis-seo` as `done`, and added `cryptotaxcalculator-csv-export`, `polymarket-fifo-vs-lifo-tax-seo`, and `taxbit-csv-export` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-04 — v3.6.5 Unified SEO Tax Cluster Footer Cross-Links
 - **SEO Cluster Navigation (`public/style.css`, `public/tax-export.html`, 8 tax SEO pages):**
   - Added `.footer-cluster`, `.footer-links`, and `.footer-meta` layout classes in `public/style.css`.
