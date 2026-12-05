@@ -4,11 +4,11 @@ node_modules/
 .wrangler/
 .env
 .treasury-last.json
-bot/data/
+bot//data/
 .npm-credentials.txt
 mcp-publish/
 .npmrc
-data/
+/data/
 .koinly-credentials.txt
 ops/metrics/
 .reddit-credentials.txt
