@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polymarket Wash-Sale Tax Rules (2026): Event Contracts &amp; $0 Loss Deductions — PolyLens</title>
+  <meta name="description" content="Understand how IRS Section 1091 wash-sale rules apply to Polymarket prediction market outcome tokens vs securities, and how $0 losing CTF redemptions offset 2026 capital gains." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/polymarket-wash-sale-tax" />
+  <meta property="og:title" content="Polymarket Wash-Sale Tax Rules (2026): Event Contracts &amp; $0 Loss Offsets" />
+  <meta property="og:description" content="Does the 30-day IRS wash-sale rule apply to Polymarket Yes/No shares? Learn Section 1091 vs non-security event contracts, Dec 31 loss harvesting, and FIFO CSV export." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Do IRS wash-sale rules apply to Polymarket trades in 2026?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "IRC Section 1091 wash-sale rules currently apply to 'stock or securities.' On-chain Polymarket ERC-1155 prediction-market outcome tokens are generally treated as property / non-security event contracts rather than Section 1091 securities, though Congress has repeatedly proposed extending wash-sale rules to digital assets and economic-substance principles still apply. Consult a CPA for your filing posture."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can $0 losing Polymarket CTF redemptions offset capital gains?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. When a Polymarket outcome token resolves to $0.00, closing the FIFO purchase lot with Proceeds = $0.00 realizes a capital loss equal to your cost basis plus entry fees, which offsets winning Polymarket, crypto, or equity capital gains on Form 8949 and Schedule D."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why do raw Polygon CSVs miss Polymarket losing trades?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Raw Polygon wallet syncs look for outbound ERC-20 USDC transfers. Because losing ERC-1155 outcome tokens settle to $0 with no USDC payout, naive block-explorer syncs drop the disposal completely instead of recording a deductible capital loss."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Should I avoid rebuying the exact same Polymarket contract after selling at a loss?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Even where statutory Section 1091 does not apply, tax advisors often warn against selling an underwater position solely to claim a loss and immediately rebuying the identical Yes/No token under IRS economic-substance doctrine. Switching to an uncorrelated market or waiting 30 days avoids ambiguity."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">WASH-SALE TAX RULES</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/polymarket-tax-loss-harvesting" class="nav-btn" style="text-decoration:none;">Loss Harvesting</a>
+        <a href="/polymarket-form-8949-tax" class="nav-btn" style="text-decoration:none;">Form 8949 Guide</a>
+        <a href="/polymarket-1099-da-faq" class="nav-btn" style="text-decoration:none;">1099-DA FAQ</a>
+        <a href="/tax-export" class="nav-btn active" style="text-decoration:none;">2026 Tax CSV (15 USDC)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">US Tax Rules · IRC §1091 vs Event Contracts · 2026 FIFO CSV</div>
+        <h1><span class="gradient-text">Polymarket Wash-Sale Tax Rules</span> (2026): Event Contracts &amp; Deductible $0 Losses</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Before harvesting losing Polymarket positions ahead of December 31, understand how IRS Section 1091 compares to non-security ERC-1155 outcome tokens—and why missing <code>$0</code> CTF redemptions cost traders far more than wash sales.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Preview 2026 Gains &amp; Losses Free →</a>
+          <a href="/api/tax-sample?format=form8949" download="polylens-sample-form8949.csv" class="btn-secondary" style="text-decoration:none;">Download Sample Form 8949 CSV</a>
+          <a href="/api/tax-sample?format=koinly" download="polylens-sample-koinly.csv" class="btn-secondary" style="text-decoration:none;">Sample Koinly CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. Section 1091 Wash-Sale Rules vs. Prediction Market Contracts</h2>
+        <p>
+          Under Internal Revenue Code <strong>Section 1091</strong>, a wash sale disallows a capital loss deduction when you sell <em>"stock or securities"</em> at a loss and acquire substantially identical stock or securities within 30 days before or after the sale.
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Asset Class</th>
+              <th>IRC §1091 Wash-Sale Status</th>
+              <th>Polymarket / Crypto Practical Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>US Equities / ETFs / Options</strong></td>
+              <td>Strictly subject to 30-day wash-sale rule</td>
+              <td>Reported automatically on broker Form 1099-B (Box 1g).</td>
+            </tr>
+            <tr>
+              <td><strong>Polymarket ERC-1155 Outcome Tokens</strong></td>
+              <td>Generally outside statutory §1091 ("stock or securities")</td>
+              <td>On-chain Polygon CTF Yes/No shares are event-contract property; still mind IRS economic-substance doctrine if immediately rebuying the exact same token.</td>
+            </tr>
+            <tr>
+              <td><strong>Resolved $0.00 Losing Redemptions</strong></td>
+              <td>Final disposition (contract settled / expired)</td>
+              <td>Once a market resolves to <code>$0.00</code>, trading ends—closing the lot locks in the capital loss with no substantially identical replacement possible.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. How $0 Losing CTF Redemptions Offset Winning Polymarket Gains</h2>
+        <p>
+          For most Polymarket traders, the biggest tax mistake isn't a wash sale—it is failing to record <code>$0.00</code> losing resolutions on Form 8949 and Schedule D:
+        </p>
+        <ul>
+          <li><strong>Winning trades are taxed individually:</strong> Every profitable <code>SELL</code> or winning <code>REDEEM</code> creates a realized capital gain in 2026, even if your net wallet PnL is flat or negative.</li>
+          <li><strong>Losing resolutions disappear in raw Polygon syncs:</strong> When a Yes/No share expires worthless, there is often zero outbound USDC transfer. Naive Polygon imports drop the disposal, leaving your winning gains un-offset.</li>
+          <li><strong>Chronological FIFO recovery:</strong> Closing each losing <code>REDEEM</code> lot with <code>Proceeds = $0.00</code> preserves your full purchase cost basis as a deductible capital loss (offsetting capital gains dollar-for-dollar, plus up to $3,000 of ordinary income).</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Practical Pre-Dec 31 Harvest Checklist (Conservative CPA Posture)</h2>
+        <ol>
+          <li><strong>Verify all resolved $0 losses are captured first:</strong> Run your address through <a href="/tax-export" style="color:var(--accent-2);">PolyLens Tax Export</a> (free preview) to count all taxable disposals and open lots before December 31.</li>
+          <li><strong>Sell open underwater positions before Dec 31:</strong> Unrealized losses on unresolved markets do not offset 2026 gains unless sold on the orderbook before year-end.</li>
+          <li><strong>Avoid round-trip same-minute rebuys:</strong> Even when statutory §1091 does not cover property or event contracts, selling an underwater token and rebuying the identical outcome token seconds later can invite economic-substance scrutiny. Rotate into a different market or wait 30+ days if taking a conservative filing stance.</li>
+          <li><strong>Export CPA-ready FIFO files:</strong> Unlock full Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax <code>.TXF</code>, Pre-Dec 31 Harvest Sheet, and CPA Methodology Summary across 1 wallet (<strong>15 USDC</strong>) or up to 5 wallets (<strong>29 USDC</strong>).</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens provides informational on-chain FIFO ledger reconstructions and does not provide tax, legal, or accounting advice. Consult a qualified CPA regarding Section 1091, Section 1256, or ordinary vs. capital treatment for your jurisdiction.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Audit Your 2026 Losses Now →</a>
+          <a href="/polymarket-tax-loss-harvesting" class="btn-ghost" style="text-decoration:none;">Read Tax-Loss Harvesting Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Polymarket Tax Guides">
+      <a href="/tax-export">2026 Tax CSV Export</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/kalshi-vs-polymarket-tax">Kalshi vs. Polymarket Tax</a>
+      <a href="/polymarket-tax-loss-harvesting">Tax-Loss Harvesting</a>
+      <a href="/polymarket-wash-sale-tax">Wash-Sale Tax Rules</a>
+      <a href="/polymarket-1099-da-faq">Form 1099-DA FAQ</a>
+      <a href="/polymarket-koinly-missing-purchase-history">Koinly Missing Basis Fix</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Polymarket Wash-Sale Tax Guide · Informational FIFO ledger only (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>

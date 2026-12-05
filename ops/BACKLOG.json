@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04",
+  "updatedAt": "2026-12-05",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -304,7 +304,7 @@
       "id": "polymarket-turbotax-txf-seo",
       "title": "Publish /polymarket-turbotax-txf SEO guide for TurboTax Desktop V042 TXF imports",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "seo",
       "ownerFiles": [
         "public/polymarket-turbotax-txf.html",
@@ -320,7 +320,7 @@
       "id": "polymarket-coinledger-awaken-seo",
       "title": "Publish /polymarket-coinledger-awaken-tax SEO guide for CoinLedger & Awaken CSV imports",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "seo",
       "ownerFiles": [
         "public/polymarket-coinledger-awaken-tax.html",
@@ -336,7 +336,7 @@
       "id": "polymarket-koinly-zero-basis-seo",
       "title": "Publish /polymarket-koinly-missing-purchase-history SEO troubleshooting guide",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "seo",
       "ownerFiles": [
         "public/polymarket-koinly-missing-purchase-history.html",
@@ -352,7 +352,7 @@
       "id": "polymarket-wash-sale-tax-seo",
       "title": "Publish /polymarket-wash-sale-tax SEO guide on prediction market loss deductibility",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "seo",
       "ownerFiles": [
         "public/polymarket-wash-sale-tax.html",
@@ -411,6 +411,54 @@
       ],
       "acceptanceCriteria": "Export buildZenLedgerCsv emitting ZenLedger Custom CSV columns with UTC timestamps, USDC proceeds/cost basis, and preserved $0 losses, exposed in /api/tax-export, /api/tax-sample?format=zenledger, and UI download button.",
       "revenueHypothesis": "Expands US crypto tax software compatibility to ZenLedger filers."
+    },
+    {
+      "id": "cryptotaxcalculator-csv-export",
+      "title": "Add CryptoTaxCalculator CSV export template and /api/tax-sample?format=cryptotaxcalculator",
+      "priority": "P2",
+      "status": "ready",
+      "category": "product",
+      "ownerFiles": [
+        "src/core/tax-fifo.js",
+        "src/core/handlers.js",
+        "public/tax-export.html",
+        "public/tax-export.js",
+        "tests/v3-security-tax.test.mjs"
+      ],
+      "acceptanceCriteria": "Export buildCryptoTaxCalculatorCsv emitting CryptoTaxCalculator Generic CSV columns with UTC timestamps, USDC basis/proceeds, and preserved $0 losses, exposed in /api/tax-export, /api/tax-sample?format=cryptotaxcalculator, and UI download button.",
+      "revenueHypothesis": "Captures international and US CryptoTaxCalculator filers needing clean Polymarket FIFO imports."
+    },
+    {
+      "id": "polymarket-fifo-vs-lifo-tax-seo",
+      "title": "Publish /polymarket-fifo-vs-lifo-tax SEO guide comparing cost-basis methods",
+      "priority": "P2",
+      "status": "ready",
+      "category": "seo",
+      "ownerFiles": [
+        "public/polymarket-fifo-vs-lifo-tax.html",
+        "public/sitemap.xml",
+        "public/llms.txt",
+        "index.js",
+        "vercel.json"
+      ],
+      "acceptanceCriteria": "Serve /polymarket-fifo-vs-lifo-tax explaining IRS FIFO default vs Specific ID/LIFO record-keeping for Polymarket ERC-1155 lots, wired into unified footer cross-links, sitemap.xml, and llms.txt.",
+      "revenueHypothesis": "Captures US traders searching which cost-basis method to use for Polymarket tax exports."
+    },
+    {
+      "id": "taxbit-csv-export",
+      "title": "Add TaxBit Custom CSV export template and /api/tax-sample?format=taxbit",
+      "priority": "P2",
+      "status": "ready",
+      "category": "product",
+      "ownerFiles": [
+        "src/core/tax-fifo.js",
+        "src/core/handlers.js",
+        "public/tax-export.html",
+        "public/tax-export.js",
+        "tests/v3-security-tax.test.mjs"
+      ],
+      "acceptanceCriteria": "Export buildTaxBitCsv emitting TaxBit CSV columns with UTC dates, transaction types, and preserved $0 losing settlements, exposed in /api/tax-export, /api/tax-sample?format=taxbit, and UI download button.",
+      "revenueHypothesis": "Expands compatibility for US filers using TaxBit CSV imports."
     },
     {
       "id": "custom-domain-dns-setup",

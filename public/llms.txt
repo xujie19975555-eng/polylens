@@ -6,6 +6,7 @@
 > IRS Form 8949 Tax Guide: https://polylens-zeta.vercel.app/polymarket-form-8949-tax
 > Kalshi vs Polymarket Tax Guide: https://polylens-zeta.vercel.app/kalshi-vs-polymarket-tax
 > Tax-Loss Harvesting Guide: https://polylens-zeta.vercel.app/polymarket-tax-loss-harvesting
+> Wash-Sale Tax Rules Guide: https://polylens-zeta.vercel.app/polymarket-wash-sale-tax
 > Form 1099-DA FAQ: https://polylens-zeta.vercel.app/polymarket-1099-da-faq
 > Koinly Missing Purchase History Fix: https://polylens-zeta.vercel.app/polymarket-koinly-missing-purchase-history
 > TurboTax TXF Export Guide: https://polylens-zeta.vercel.app/polymarket-turbotax-txf

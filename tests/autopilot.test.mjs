@@ -257,8 +257,8 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
 
   const passSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: okFetch });
   assert.equal(passSummary.ok, true);
-  assert.equal(passSummary.passed, 12);
-  assert.equal(passSummary.total, 12);
+  assert.equal(passSummary.passed, 13);
+  assert.equal(passSummary.total, 13);
 
   const badFetch = async (url) => {
     if (url.includes("/api/metrics")) return new Response(JSON.stringify({ backend: "unconfigured" }), { status: 200 });
@@ -266,7 +266,7 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
   };
   const failSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: badFetch });
   assert.equal(failSummary.ok, false);
-  assert.equal(failSummary.passed, 11);
+  assert.equal(failSummary.passed, 12);
 });
 
 test("buildXDrafts enforces <=255 char main tweet and includes tax-export + wallet URLs in reply", () => {
@@ -586,7 +586,7 @@ test("tax-loss harvesting and 1099-DA FAQ SEO pages are wired into routes, sitem
   const vercel = fs.readFileSync(path.join(ROOT_DIR, "vercel.json"), "utf8");
   const serverIndex = fs.readFileSync(path.join(ROOT_DIR, "index.js"), "utf8");
 
-  for (const route of ["/polymarket-tax-loss-harvesting", "/polymarket-1099-da-faq"]) {
+  for (const route of ["/polymarket-tax-loss-harvesting", "/polymarket-wash-sale-tax", "/polymarket-1099-da-faq"]) {
     assert.ok(sitemap.includes(route), `Missing ${route} in sitemap.xml`);
     assert.ok(llms.includes(route), `Missing ${route} in llms.txt`);
     assert.ok(vercel.includes(route), `Missing ${route} in vercel.json`);
@@ -671,7 +671,7 @@ test("waitForCommitSha and runVerifyChecks handle stale SHA retries and timeout 
     sleepImpl: async () => {},
   });
   assert.equal(okRes.ok, true);
-  assert.equal(okRes.passed, 12);
+  assert.equal(okRes.passed, 13);
   assert.equal(healthCalls, 3);
 
   const staleFetch = async () =>
@@ -741,6 +741,7 @@ test("all tax SEO landing pages and /tax-export share unified footer cross-links
     { file: "polymarket-form-8949-tax.html", route: "/polymarket-form-8949-tax" },
     { file: "kalshi-vs-polymarket-tax.html", route: "/kalshi-vs-polymarket-tax" },
     { file: "polymarket-tax-loss-harvesting.html", route: "/polymarket-tax-loss-harvesting" },
+    { file: "polymarket-wash-sale-tax.html", route: "/polymarket-wash-sale-tax" },
     { file: "polymarket-1099-da-faq.html", route: "/polymarket-1099-da-faq" },
     { file: "polymarket-koinly-missing-purchase-history.html", route: "/polymarket-koinly-missing-purchase-history" },
     { file: "polymarket-turbotax-txf.html", route: "/polymarket-turbotax-txf" },
@@ -762,4 +763,13 @@ test("all tax SEO landing pages and /tax-export share unified footer cross-links
       );
     }
   }
+
+  const washHtml = fs.readFileSync(path.join(ROOT_DIR, "public", "polymarket-wash-sale-tax.html"), "utf8");
+  const washLd = washHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(washLd, "Missing JSON-LD script in polymarket-wash-sale-tax.html");
+  const washSchema = JSON.parse(washLd[1]);
+  assert.equal(washSchema["@type"], "FAQPage");
+  assert.ok(Array.isArray(washSchema.mainEntity) && washSchema.mainEntity.length >= 4);
+  assert.ok(washHtml.includes("Section 1091"));
+  assert.ok(washHtml.includes("/tax-export"));
 });
