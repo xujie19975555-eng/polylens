@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-06 — v3.6.7 CoinTracker Transaction History CSV Export & Sample
+- **CoinTracker CSV Engine (`src/core/tax-fifo.js`, `src/core/handlers.js`):**
+  - Exported `buildCoinTrackerCsv(events)` emitting CoinTracker's 8-column Transaction History CSV (`Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,Fee Currency,Tag`) with `MM/DD/YYYY HH:MM:SS` UTC timestamps, cost basis (`Sent Quantity`), proceeds (`Received Quantity`), `Tag=payment` for rewards/rebates, and `Tag=lost` preserving `$0` losing redemptions.
+  - Exposed `cointrackerCsv` in `buildFifoTaxReport(..., { full: true })` and `/api/tax-export`, added zero-network `GET /api/tax-sample?format=cointracker` (`polylens-sample-cointracker.csv`), and updated `/api/health` manifest descriptions.
+- **Tax Export UI & Tests (`public/tax-export.html`, `public/tax-export.js`, `tests/v3-security-tax.test.mjs`):**
+  - Added `Sample CoinTracker CSV` link and unlocked `#tax-download-cointracker-btn` (`polylens-cointracker-<year>-<suffix>.csv`), plus offline unit tests covering CSV formatting, `$0` `lost` rows, `/api/tax-sample?format=cointracker`, `/api/tax-export`, and UI wiring (`67/67` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-06.md`, `ops/drafts/2026-12-06.md`):**
+  - Shipped commit `5f36b13` to `origin main`, verified `verify-live.mjs --expect-head` (`19/19` passed) and live `GET /api/tax-sample?format=cointracker` (`200`).
+  - Marked `cointracker-csv-export` as `done` and added `polymarket-cointracker-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-05 — v3.6.6 Wash-Sale Tax Rules SEO Guide & Backlog Reconciliation
 - **New SEO Guide (`public/polymarket-wash-sale-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/polymarket-wash-sale-tax` explaining IRC Section 1091 wash-sale rules vs non-security ERC-1155 prediction event contracts, `$0` losing CTF redemption offsets, Pre-Dec 31 harvest posture, and structured `FAQPage` JSON-LD schema.
