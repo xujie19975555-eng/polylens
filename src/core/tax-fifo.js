@@ -685,6 +685,70 @@ export function buildAwakenCsv(events) {
   return lines.join("\n");
 }
 
+export function buildCoinTrackerCsv(events) {
+  // CoinTracker Transaction History CSV: exact 8-column header with MM/DD/YYYY HH:MM:SS UTC dates.
+  // Preserves cost basis (Sent Quantity), proceeds (Received Quantity), and $0 losing redemptions via Tag=lost.
+  const headers = [
+    "Date",
+    "Received Quantity",
+    "Received Currency",
+    "Sent Quantity",
+    "Sent Currency",
+    "Fee Amount",
+    "Fee Currency",
+    "Tag",
+  ];
+  const lines = [headers.join(",")];
+  for (const ev of events || []) {
+    const dt = toUsUtcDateTime(ev?.koinlyDate);
+    if (!dt) continue;
+    const kind = String(ev?.kind || "").toUpperCase();
+    const isIncome = ORDINARY_INCOME_KINDS.has(kind);
+    const proceeds = Number(ev?.proceedsUsdc ?? ev?.realizedPnlUsdc ?? 0);
+    const costBasis = Number(ev?.costBasisUsdc || 0);
+
+    if (isIncome) {
+      if (!Number.isFinite(proceeds) || proceeds < 0.005) continue;
+      lines.push(
+        [dt, proceeds.toFixed(2), "USDC", "", "", "", "", "payment"]
+          .map(csvEsc)
+          .join(",")
+      );
+      continue;
+    }
+
+    const hasProceeds = Number.isFinite(proceeds) && proceeds >= 0.005;
+    const hasBasis = Number.isFinite(costBasis) && costBasis >= 0.005;
+    if (!hasProceeds && !hasBasis) continue;
+
+    if (!hasProceeds && hasBasis) {
+      // $0 losing redemption or total-loss disposal: preserve cost basis loss via CoinTracker "lost" tag.
+      lines.push(
+        [dt, "", "", costBasis.toFixed(2), "USDC", "", "", "lost"]
+          .map(csvEsc)
+          .join(",")
+      );
+      continue;
+    }
+
+    lines.push(
+      [
+        dt,
+        proceeds.toFixed(2),
+        "USDC",
+        hasBasis ? costBasis.toFixed(2) : "",
+        hasBasis ? "USDC" : "",
+        "",
+        "",
+        "",
+      ]
+        .map(csvEsc)
+        .join(",")
+    );
+  }
+  return lines.join("\n");
+}
+
 function normalizeAddressList(addressOrAddresses, maxWallets = PRICING.maxBundleWallets || 5) {
   const rawList = Array.isArray(addressOrAddresses)
     ? addressOrAddresses
@@ -833,6 +897,7 @@ export async function buildFifoTaxReport(addressOrAddresses, { year = "2026", fu
     detailedCsv: buildDetailedLedgerCsv(ledger.events),
     form8949Csv: buildForm8949Csv(ledger.events),
     coinledgerCsv: buildCoinLedgerCsv(ledger.events),
+    cointrackerCsv: buildCoinTrackerCsv(ledger.events),
     awakenCsv: buildAwakenCsv(ledger.events),
     txfExport: buildTurboTaxTxf(ledger.events),
   };

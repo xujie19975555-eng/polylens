@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05",
+  "updatedAt": "2026-12-06",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -368,7 +368,7 @@
       "id": "cointracker-csv-export",
       "title": "Add CoinTracker CSV export template and /api/tax-sample?format=cointracker",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "product",
       "ownerFiles": [
         "src/core/tax-fifo.js",
@@ -459,6 +459,22 @@
       ],
       "acceptanceCriteria": "Export buildTaxBitCsv emitting TaxBit CSV columns with UTC dates, transaction types, and preserved $0 losing settlements, exposed in /api/tax-export, /api/tax-sample?format=taxbit, and UI download button.",
       "revenueHypothesis": "Expands compatibility for US filers using TaxBit CSV imports."
+    },
+    {
+      "id": "polymarket-cointracker-tax-seo",
+      "title": "Publish /polymarket-cointracker-tax SEO guide for CoinTracker CSV imports",
+      "priority": "P2",
+      "status": "ready",
+      "category": "seo",
+      "ownerFiles": [
+        "public/polymarket-cointracker-tax.html",
+        "public/sitemap.xml",
+        "public/llms.txt",
+        "index.js",
+        "vercel.json"
+      ],
+      "acceptanceCriteria": "Serve /polymarket-cointracker-tax explaining CoinTracker 8-column Transaction History CSV mapping, UTC dates, and Tag=lost $0 redemption handling with sample CSV link and CTA to /tax-export, wired into unified footer, sitemap.xml, and llms.txt.",
+      "revenueHypothesis": "Captures US CoinTracker filers searching how to import Polymarket trades without losing $0 redemption write-offs."
     },
     {
       "id": "custom-domain-dns-setup",

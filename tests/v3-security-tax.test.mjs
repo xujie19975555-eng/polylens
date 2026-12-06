@@ -12,6 +12,7 @@ import {
   buildKoinlyCsv,
   buildForm8949Csv,
   buildCoinLedgerCsv,
+  buildCoinTrackerCsv,
   buildAwakenCsv,
   buildTurboTaxTxf,
   buildCpaSummaryTxt,
@@ -386,6 +387,7 @@ test("buildFifoTaxReport full:true and /api/tax-export include form8949Csv along
     assert.equal(body.detailedCsv, report.detailedCsv);
     assert.equal(body.form8949Csv, report.form8949Csv);
     assert.equal(body.coinledgerCsv, report.coinledgerCsv);
+    assert.equal(body.cointrackerCsv, report.cointrackerCsv);
     assert.equal(body.awakenCsv, report.awakenCsv);
     assert.equal(body.txfExport, report.txfExport);
     assert.ok(typeof body.txfExport === "string" && body.txfExport.startsWith("V042\n"));
@@ -993,4 +995,63 @@ test("buildCpaSummaryTxt and /api/tax-export include wallets merged, FIFO rule, 
   const taxExportJs = fs.readFileSync(path.join(process.cwd(), "public/tax-export.js"), "utf8");
   assert.ok(taxExportJs.includes("cpaSummaryTxt"));
   assert.ok(taxExportJs.includes("tax-download-cpa-btn"));
+});
+
+test("buildCoinTrackerCsv emits UTC dates, cost basis, proceeds, and preserved $0 losses; wired to /api/tax-sample and UI", async () => {
+  const tBuy = Date.UTC(2026, 1, 10, 10, 0, 0) / 1000;
+  const tSell = Date.UTC(2026, 2, 15, 14, 5, 9) / 1000;
+  const tRedeem = Date.UTC(2026, 2, 20, 18, 30, 0) / 1000;
+
+  const ledger = computeFifoTaxLedger(
+    [
+      { type: "TRADE", side: "BUY", token_id: "W", size: 100, usdc_size: 40, timestamp: tBuy, transaction_hash: "0xw1", title: "Win Market", outcome: "Yes" },
+      { type: "TRADE", side: "SELL", token_id: "W", size: 100, usdc_size: 75, timestamp: tSell, transaction_hash: "0xw2", title: "Win Market", outcome: "Yes" },
+      { type: "TRADE", side: "BUY", token_id: "L", size: 200, usdc_size: 120.5, timestamp: tBuy, transaction_hash: "0xl1", title: "Loss Market", outcome: "No" },
+      { type: "REDEEM", token_id: "L", size: 200, usdc_size: 0, timestamp: tRedeem, transaction_hash: "0xl2", title: "Loss Market", outcome: "No" },
+      { type: "REWARD", size: 12.5, usdc_size: 12.5, timestamp: tRedeem, transaction_hash: "0xr1", title: "Liquidity Reward" },
+    ],
+    { year: "2026" }
+  );
+
+  const ctCsv = buildCoinTrackerCsv(ledger.events);
+  const ctLines = ctCsv.split("\n");
+  assert.equal(
+    ctLines[0],
+    "Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,Fee Currency,Tag"
+  );
+  assert.equal(ctLines.length, 4);
+  assert.ok(ctCsv.includes("03/20/2026 18:30:00,12.50,USDC,,,,,payment"));
+  assert.ok(ctCsv.includes("03/20/2026 18:30:00,,,120.50,USDC,,,lost"));
+  assert.ok(ctCsv.includes("03/15/2026 14:05:09,75.00,USDC,40.00,USDC,,,"));
+
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("Network call forbidden in /api/tax-sample");
+  };
+  try {
+    const rCt = await handleApiRequest({
+      pathname: "/api/tax-sample",
+      searchParams: new URLSearchParams("format=cointracker"),
+      method: "GET",
+    });
+    assert.equal(rCt.status, 200);
+    assert.equal(rCt.headers["Content-Disposition"], 'attachment; filename="polylens-sample-cointracker.csv"');
+    const sampleLines = rCt.body.trim().split("\n");
+    assert.equal(
+      sampleLines[0],
+      "Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,Fee Currency,Tag"
+    );
+    assert.equal(sampleLines.length, 5);
+    assert.ok(rCt.body.includes(",,,120.50,USDC,,,lost"));
+    assert.ok(rCt.body.includes(",12.50,USDC,,,,,payment"));
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+
+  const taxExportHtml = fs.readFileSync(path.join(process.cwd(), "public/tax-export.html"), "utf8");
+  const taxExportJs = fs.readFileSync(path.join(process.cwd(), "public/tax-export.js"), "utf8");
+  assert.ok(taxExportHtml.includes("/api/tax-sample?format=cointracker"));
+  assert.ok(taxExportHtml.includes("tax-download-cointracker-btn"));
+  assert.ok(taxExportJs.includes("cointrackerCsv"));
+  assert.ok(taxExportJs.includes("tax-download-cointracker-btn"));
 });
