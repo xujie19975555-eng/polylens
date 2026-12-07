@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polymarket SPLIT &amp; MERGE Tax Guide (2026): CTF Cost Basis &amp; Form 8949 — PolyLens</title>
+  <meta name="description" content="How Polymarket Conditional Token Framework (CTF) SPLIT ($1 USDC into Yes + No) and MERGE (Yes + No into $1 USDC) transactions affect FIFO cost basis, Form 8949 reporting, and Koinly imports." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/polymarket-merge-split-tax" />
+  <meta property="og:title" content="Polymarket SPLIT &amp; MERGE Tax Guide (2026): CTF Cost Basis &amp; Form 8949" />
+  <meta property="og:description" content="Learn how Polymarket CTF SPLIT and MERGE operations allocate $1.00 USDC cost basis across Yes/No shares, why raw Polygon syncs break on them, and how to export clean FIFO tax CSVs." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is a Polymarket CTF SPLIT ($1 USDC into Yes + No) a taxable event?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Splitting $1.00 USDC into 1 Yes token and 1 No token on Polymarket's Gnosis Conditional Token Framework (CTF) converts $1.00 of stablecoin collateral into a matched pair of complementary outcome tokens worth $1.00 combined. For tax tracking, the critical step is allocating the $1.00 cost basis across the Yes and No lots (commonly 50/50 at $0.50 each, or relative fair market value at split time) so subsequent SELL or REDEEM disposals do not report $0 cost basis."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How is a Polymarket MERGE (Yes + No into $1 USDC) taxed on Form 8949?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When a trader or market maker merges 1 Yes token and 1 No token back into $1.00 USDC, both ERC-1155 lots are disposed of simultaneously for combined proceeds of $1.00 USDC. If you bought Yes at $0.62 and No at $0.35 ($0.97 total cost basis) and merged them for $1.00 USDC, you realize a net $0.03 capital gain (less gas/fees), recorded across the closed Yes and No FIFO lots."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why do raw Polygon tax syncs fail on Polymarket SPLIT and MERGE transactions?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Generic Polygon wallet importers parse ERC-20 USDC transfers and miss internal ERC-1155 mint/burn calls on the CTF Exchange contract. As a result, a SPLIT looks like an unexplained -$1.00 USDC withdrawal, and a MERGE or winning REDEEM looks like a +$1.00 USDC deposit with missing purchase history ($0 cost basis)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What should Polymarket CLOB traders and arbitrageurs include in their 2026 FIFO export?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Keep a chronological FIFO ledger per ERC-1155 outcome token_id across all proxy and EOA wallets, preserve $0.00 losing REDEEM disposals, separate liquidity rewards from capital gains, and attach a CPA methodology summary noting any market-maker SPLIT/MERGE activity."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">SPLIT &amp; MERGE TAX</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/polymarket-koinly-missing-purchase-history" class="nav-btn" style="text-decoration:none;">Missing Basis Fix</a>
+        <a href="/polymarket-form-8949-tax" class="nav-btn" style="text-decoration:none;">Form 8949 Guide</a>
+        <a href="/polymarket-tax-csv-koinly" class="nav-btn" style="text-decoration:none;">Koinly Guide</a>
+        <a href="/tax-export" class="nav-btn active" style="text-decoration:none;">2026 Tax CSV (15 USDC)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Polygon CTF Mechanics · Market Makers &amp; Arb Traders · 2026 FIFO Basis</div>
+        <h1><span class="gradient-text">Polymarket SPLIT &amp; MERGE Tax Guide</span> (2026): CTF Cost Basis &amp; Form 8949</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Polymarket runs on the Gnosis Conditional Token Framework (CTF), where every <code>SPLIT</code> turns <code>$1.00 USDC</code> into <code>1 Yes + 1 No</code> share and every <code>MERGE</code> collapses <code>1 Yes + 1 No</code> back into <code>$1.00 USDC</code>. Here is how both events affect FIFO cost basis, Koinly imports, and IRS Form 8949.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Preview 2026 FIFO Gains Free →</a>
+          <a href="/api/tax-sample?format=form8949" download="polylens-sample-form8949.csv" class="btn-secondary" style="text-decoration:none;">Download Sample Form 8949 CSV</a>
+          <a href="/api/tax-sample?format=koinly" download="polylens-sample-koinly.csv" class="btn-secondary" style="text-decoration:none;">Sample Koinly CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. How Polymarket CTF SPLIT and MERGE Work On-Chain</h2>
+        <p>
+          Unlike traditional sportsbooks or CEX orderbooks, Polymarket's CLOB settles via Polygon ERC-1155 Conditional Tokens backed 1:1 by USDC collateral. Active traders, market makers, and spread arbitrageurs frequently trigger two contract actions alongside standard <code>BUY</code>, <code>SELL</code>, and <code>REDEEM</code> events:
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>CTF Action</th>
+              <th>On-Chain Flow</th>
+              <th>FIFO Cost Basis &amp; Form 8949 Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>SPLIT</strong><br />(<code>$1 USDC → Yes + No</code>)</td>
+              <td>Deposits <code>$1.00 USDC</code> collateral to mint <code>1 Yes</code> + <code>1 No</code> ERC-1155 share.</td>
+              <td>Creates two new FIFO lots whose combined basis equals <code>$1.00</code> (allocated by fair-market probability at split time or <code>$0.50 / $0.50</code> when unquoted).</td>
+            </tr>
+            <tr>
+              <td><strong>MERGE</strong><br />(<code>Yes + No → $1 USDC</code>)</td>
+              <td>Burns <code>1 Yes</code> + <code>1 No</code> share to unlock <code>$1.00 USDC</code> collateral before resolution.</td>
+              <td>Closes both FIFO lots simultaneously for <code>$1.00</code> combined proceeds. Any spread (e.g., bought Yes at <code>$0.62</code> + No at <code>$0.35</code> = <code>$0.97</code> basis) realizes a <code>+$0.03</code> capital gain.</td>
+            </tr>
+            <tr>
+              <td><strong>REDEEM (Win / Loss)</strong></td>
+              <td>Burns resolved shares for <code>$1.00</code> (winner) or <code>$0.00</code> (loser).</td>
+              <td>Winning <code>REDEEM</code> realizes <code>$1.00 - basis</code>; losing <code>REDEEM</code> closes the open FIFO lot with <code>Proceeds = $0.00</code> to lock in your deductible capital loss.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Why Raw Polygon Importers Break on SPLIT, MERGE, and CLOB Matching</h2>
+        <p>
+          Even if you never call <code>splitPosition()</code> manually, Polymarket's CTF Exchange routinely executes mint/merge matching behind the scenes when filling resting limit orders against complementary bids. Generic Polygon wallet syncs misclassify these flows in three ways:
+        </p>
+        <ul>
+          <li><strong>Missing purchase history on winning redemptions:</strong> Raw block-explorer syncs see inbound <code>+USDC</code> without linking the prior ERC-1155 acquisition, causing Koinly or CoinTracker to tax 100% of your payout at <code>$0</code> cost basis.</li>
+          <li><strong>Dropped $0 losing settlements:</strong> Expired losing ERC-1155 shares return <code>$0.00</code> USDC, so naive ERC-20 syncs ignore the disposal and overstate your taxable net gains.</li>
+          <li><strong>Unmatched multi-wallet lots:</strong> Market makers who split collateral in an EOA and trade or redeem from a Polymarket proxy wallet trigger false "unmatched disposal" flags unless both wallets are merged chronologically.</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Practical Form 8949 Workflow for Polymarket Traders &amp; Arbitrageurs</h2>
+        <ol>
+          <li><strong>Merge all Polymarket wallets in one FIFO ledger:</strong> Use <a href="/tax-export" style="color:var(--accent-2);">PolyLens Multi-Wallet Tax Export</a> (1 wallet for <strong>15 USDC</strong>, or up to 5 proxy/EOA addresses merged chronologically for <strong>29 USDC</strong>).</li>
+          <li><strong>Audit standard BUY / SELL / REDEEM / REWARD history first:</strong> PolyLens reconstructs chronological FIFO lots per <code>token_id</code> from Polymarket <code>/v2/activity</code>, preserves every <code>$0.00</code> losing redemption, and separates liquidity rewards from Form 8949 capital disposals.</li>
+          <li><strong>Reconcile custom on-chain SPLIT/MERGE contracts with your CPA:</strong> If you run automated CTF bots that call <code>splitPosition</code> or <code>mergePositions</code> directly on-chain outside standard CLOB fills, hand your PolyLens <code>detailedCsv</code> and <code>cpaSummaryTxt</code> to your CPA so any direct collateral splits/merges are reconciled cleanly alongside your CLOB FIFO schedule.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens provides informational FIFO ledger reconstructions from public Polymarket <code>/v2/activity</code> data (<code>BUY</code>, <code>SELL</code>, <code>REDEEM</code>, <code>REWARD</code>, <code>REBATE</code>) and does not constitute tax, legal, or CPA advice. Consult a qualified tax advisor for direct smart-contract <code>splitPosition</code> / <code>mergePositions</code> basis allocation rules.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Run Free 2026 FIFO Tax Preview →</a>
+          <a href="/polymarket-koinly-missing-purchase-history" class="btn-ghost" style="text-decoration:none;">Fix Koinly Missing Purchase History</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Polymarket Tax Guides">
+      <a href="/tax-export">2026 Tax CSV Export</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/kalshi-vs-polymarket-tax">Kalshi vs. Polymarket Tax</a>
+      <a href="/polymarket-tax-loss-harvesting">Tax-Loss Harvesting</a>
+      <a href="/polymarket-wash-sale-tax">Wash-Sale Tax Rules</a>
+      <a href="/polymarket-1099-da-faq">Form 1099-DA FAQ</a>
+      <a href="/polymarket-koinly-missing-purchase-history">Koinly Missing Basis Fix</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-merge-split-tax">SPLIT &amp; MERGE Tax</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Polymarket SPLIT &amp; MERGE Tax Guide · Informational FIFO ledger only (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>

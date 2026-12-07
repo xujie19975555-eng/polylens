@@ -15,6 +15,7 @@
     { "source": "/polymarket-koinly-missing-purchase-history", "destination": "/polymarket-koinly-missing-purchase-history.html" },
     { "source": "/polymarket-turbotax-txf", "destination": "/polymarket-turbotax-txf.html" },
     { "source": "/polymarket-coinledger-awaken-tax", "destination": "/polymarket-coinledger-awaken-tax.html" },
+    { "source": "/polymarket-merge-split-tax", "destination": "/polymarket-merge-split-tax.html" },
     { "source": "/api/(.*)", "destination": "/api/router" },
     { "source": "/.well-known/x402.json", "destination": "/api/router" }
   ]

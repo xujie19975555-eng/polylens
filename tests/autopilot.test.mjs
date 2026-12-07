@@ -263,8 +263,8 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
 
   const passSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: okFetch });
   assert.equal(passSummary.ok, true);
-  assert.equal(passSummary.passed, 19);
-  assert.equal(passSummary.total, 19);
+  assert.equal(passSummary.passed, 20);
+  assert.equal(passSummary.total, 20);
 
   const badFetch = async (url) => {
     if (url.includes("/api/metrics")) return new Response(JSON.stringify({ backend: "unconfigured" }), { status: 200 });
@@ -272,7 +272,7 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
   };
   const failSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: badFetch });
   assert.equal(failSummary.ok, false);
-  assert.equal(failSummary.passed, 18);
+  assert.equal(failSummary.passed, 19);
 });
 
 test("buildXDrafts enforces <=255 char main tweet and includes tax-export + wallet URLs in reply", () => {
@@ -683,7 +683,7 @@ test("waitForCommitSha and runVerifyChecks handle stale SHA retries and timeout 
     sleepImpl: async () => {},
   });
   assert.equal(okRes.ok, true);
-  assert.equal(okRes.passed, 19);
+  assert.equal(okRes.passed, 20);
   assert.equal(healthCalls, 3);
 
   const staleFetch = async () =>
@@ -758,6 +758,7 @@ test("all tax SEO landing pages and /tax-export share unified footer cross-links
     { file: "polymarket-koinly-missing-purchase-history.html", route: "/polymarket-koinly-missing-purchase-history" },
     { file: "polymarket-turbotax-txf.html", route: "/polymarket-turbotax-txf" },
     { file: "polymarket-coinledger-awaken-tax.html", route: "/polymarket-coinledger-awaken-tax" },
+    { file: "polymarket-merge-split-tax.html", route: "/polymarket-merge-split-tax" },
   ];
 
   const css = fs.readFileSync(path.join(ROOT_DIR, "public", "style.css"), "utf8");
@@ -784,4 +785,25 @@ test("all tax SEO landing pages and /tax-export share unified footer cross-links
   assert.ok(Array.isArray(washSchema.mainEntity) && washSchema.mainEntity.length >= 4);
   assert.ok(washHtml.includes("Section 1091"));
   assert.ok(washHtml.includes("/tax-export"));
+});
+
+test("polymarket-merge-split-tax SEO page is wired into routes, sitemap, llms, and valid FAQ JSON-LD", () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, "public", "polymarket-merge-split-tax.html"), "utf8");
+  const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ld, "Missing JSON-LD script in polymarket-merge-split-tax.html");
+  const schema = JSON.parse(ld[1]);
+  assert.equal(schema["@type"], "FAQPage");
+  assert.ok(Array.isArray(schema.mainEntity) && schema.mainEntity.length >= 4);
+  assert.ok(html.includes("SPLIT") && html.includes("MERGE"));
+  assert.ok(html.includes("/tax-export"));
+
+  const indexJs = fs.readFileSync(path.join(ROOT_DIR, "index.js"), "utf8");
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "vercel.json"), "utf8"));
+  const sitemap = fs.readFileSync(path.join(ROOT_DIR, "public", "sitemap.xml"), "utf8");
+  const llms = fs.readFileSync(path.join(ROOT_DIR, "public", "llms.txt"), "utf8");
+
+  assert.ok(indexJs.includes('"/polymarket-merge-split-tax"'));
+  assert.ok(vercelJson.rewrites.some((r) => r.source === "/polymarket-merge-split-tax" && r.destination === "/polymarket-merge-split-tax.html"));
+  assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/polymarket-merge-split-tax"));
+  assert.ok(llms.includes("https://polylens-zeta.vercel.app/polymarket-merge-split-tax"));
 });
