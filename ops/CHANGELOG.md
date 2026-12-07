@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-07 — v3.6.8 Polymarket SPLIT & MERGE Tax SEO Guide & Cluster Cross-Links
+- **New SEO Guide (`public/polymarket-merge-split-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/polymarket-merge-split-tax` explaining Polygon Conditional Token Framework (CTF) `SPLIT` (`$1.00 USDC -> 1 Yes + 1 No`) and `MERGE` (`1 Yes + 1 No -> $1.00 USDC`) FIFO cost-basis allocation, why raw Polygon syncs break on CTF mint/burn transfers, and how to combine PolyLens multi-wallet FIFO exports with CPA review, complete with `FAQPage` JSON-LD schema.
+  - Added `/polymarket-merge-split-tax` to unified `nav.footer-links` across `/tax-export` and all 10 existing tax SEO landing pages, plus `GET /polymarket-merge-split-tax` in `scripts/verify-live.mjs`.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Expanded SEO cluster cross-link checks across all 11 cluster pages, updated `verify-live.mjs` spec count assertions (`20` specs), and added dedicated route/sitemap/llms/`FAQPage` JSON-LD validation for `public/polymarket-merge-split-tax.html` (`68/68` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-07.md`, `ops/drafts/2026-12-07.md`):**
+  - Shipped commit `e31416d` to `origin main`, verified `verify-live.mjs --expect-head` (`20/20` passed, including `GET /polymarket-merge-split-tax` `200`, `263ms`).
+  - Marked `polymarket-merge-split-tax-seo` as `done` and added `hyperliquid-perps-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-06 — v3.6.7 CoinTracker Transaction History CSV Export & Sample
 - **CoinTracker CSV Engine (`src/core/tax-fifo.js`, `src/core/handlers.js`):**
   - Exported `buildCoinTrackerCsv(events)` emitting CoinTracker's 8-column Transaction History CSV (`Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,Fee Currency,Tag`) with `MM/DD/YYYY HH:MM:SS` UTC timestamps, cost basis (`Sent Quantity`), proceeds (`Received Quantity`), `Tag=payment` for rewards/rebates, and `Tag=lost` preserving `$0` losing redemptions.
