@@ -271,6 +271,10 @@ function renderTax(data) {
     if (cointrackerBtn) {
       cointrackerBtn.classList.toggle("hidden", !data.cointrackerCsv);
     }
+    const zenledgerBtn = $("tax-download-zenledger-btn");
+    if (zenledgerBtn) {
+      zenledgerBtn.classList.toggle("hidden", !data.zenledgerCsv);
+    }
     const awakenBtn = $("tax-download-awaken-btn");
     if (awakenBtn) {
       awakenBtn.classList.toggle("hidden", !data.awakenCsv);
@@ -455,6 +459,11 @@ $("tax-download-coinledger-btn")?.addEventListener("click", () => {
 $("tax-download-cointracker-btn")?.addEventListener("click", () => {
   if (!currentTax?.cointrackerCsv) return;
   downloadFile(currentTax.cointrackerCsv, `polylens-cointracker-${currentTax.year}-${csvSuffix()}.csv`);
+});
+
+$("tax-download-zenledger-btn")?.addEventListener("click", () => {
+  if (!currentTax?.zenledgerCsv) return;
+  downloadFile(currentTax.zenledgerCsv, `polylens-zenledger-${currentTax.year}-${csvSuffix()}.csv`);
 });
 
 $("tax-download-awaken-btn")?.addEventListener("click", () => {

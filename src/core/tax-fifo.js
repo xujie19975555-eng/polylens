@@ -749,6 +749,81 @@ export function buildCoinTrackerCsv(events) {
   return lines.join("\n");
 }
 
+export function buildZenLedgerCsv(events) {
+  // ZenLedger Custom CSV: 10-column UTC format preserving USDC proceeds/cost basis and $0 losing redemptions via Type=Lost.
+  const headers = [
+    "Timestamp",
+    "Type",
+    "In Amount",
+    "In Currency",
+    "Out Amount",
+    "Out Currency",
+    "Fee Amount",
+    "Fee Currency",
+    "Exchange",
+    "US-Based",
+  ];
+  const lines = [headers.join(",")];
+  for (const ev of events || []) {
+    const ts = String(ev?.koinlyDate || "").trim();
+    if (!ts) continue;
+    const kind = String(ev?.kind || "").toUpperCase();
+    const isIncome = ORDINARY_INCOME_KINDS.has(kind);
+    const proceeds = Number(ev?.proceedsUsdc ?? ev?.realizedPnlUsdc ?? 0);
+    const costBasis = Number(ev?.costBasisUsdc || 0);
+
+    if (isIncome) {
+      if (!Number.isFinite(proceeds) || proceeds < 0.005) continue;
+      lines.push(
+        [ts, "Staking Reward", proceeds.toFixed(2), "USDC", "", "", "", "", "Polymarket", "N"]
+          .map(csvEsc)
+          .join(",")
+      );
+      continue;
+    }
+
+    const hasProceeds = Number.isFinite(proceeds) && proceeds >= 0.005;
+    const hasBasis = Number.isFinite(costBasis) && costBasis >= 0.005;
+    if (!hasProceeds && !hasBasis) continue;
+
+    if (!hasProceeds && hasBasis) {
+      lines.push(
+        [ts, "Lost", "", "", costBasis.toFixed(2), "USDC", "", "", "Polymarket", "N"]
+          .map(csvEsc)
+          .join(",")
+      );
+      continue;
+    }
+
+    if (hasProceeds && !hasBasis) {
+      lines.push(
+        [ts, "Receive", proceeds.toFixed(2), "USDC", "", "", "", "", "Polymarket", "N"]
+          .map(csvEsc)
+          .join(",")
+      );
+      continue;
+    }
+
+    lines.push(
+      [
+        ts,
+        "Trade",
+        proceeds.toFixed(2),
+        "USDC",
+        costBasis.toFixed(2),
+        "USDC",
+        "",
+        "",
+        "Polymarket",
+        "N",
+      ]
+        .map(csvEsc)
+        .join(",")
+    );
+  }
+  return lines.join("\n");
+}
+
 function normalizeAddressList(addressOrAddresses, maxWallets = PRICING.maxBundleWallets || 5) {
   const rawList = Array.isArray(addressOrAddresses)
     ? addressOrAddresses
@@ -898,6 +973,7 @@ export async function buildFifoTaxReport(addressOrAddresses, { year = "2026", fu
     form8949Csv: buildForm8949Csv(ledger.events),
     coinledgerCsv: buildCoinLedgerCsv(ledger.events),
     cointrackerCsv: buildCoinTrackerCsv(ledger.events),
+    zenledgerCsv: buildZenLedgerCsv(ledger.events),
     awakenCsv: buildAwakenCsv(ledger.events),
     txfExport: buildTurboTaxTxf(ledger.events),
   };
