@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-08 — v3.6.9 ZenLedger Custom CSV Export & Sample Endpoint
+- **ZenLedger CSV Engine (`src/core/tax-fifo.js`, `src/core/handlers.js`):**
+  - Exported `buildZenLedgerCsv(events)` emitting ZenLedger's 10-column Custom CSV (`Timestamp,Type,In Amount,In Currency,Out Amount,Out Currency,Fee Amount,Fee Currency,Exchange,US-Based`) with `YYYY-MM-DD HH:MM:SS` UTC timestamps, USDC proceeds (`In Amount`) and cost basis (`Out Amount`), `Staking Reward` for ordinary income, `Trade`/`Receive` for disposals, and `Lost` preserving `$0` losing redemptions.
+  - Exposed `zenledgerCsv` in `buildFifoTaxReport(..., { full: true })` and `/api/tax-export`, added zero-network `GET /api/tax-sample?format=zenledger` (`polylens-sample-zenledger.csv`), and updated `/api/health` manifest descriptions.
+- **Tax Export UI & Tests (`public/tax-export.html`, `public/tax-export.js`, `tests/v3-security-tax.test.mjs`):**
+  - Added `Sample ZenLedger CSV` link and unlocked `#tax-download-zenledger-btn` (`polylens-zenledger-<year>-<suffix>.csv`), plus offline unit tests covering CSV formatting, `$0` `Lost` rows, `Receive` fallback, `/api/tax-sample?format=zenledger`, `/api/tax-export`, and UI wiring (`69/69` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-08.md`, `ops/drafts/2026-12-08.md`):**
+  - Shipped commit `ea6f583` to `origin main`, verified `verify-live.mjs --expect-head` (`20/20` passed) and live `GET /api/tax-sample?format=zenledger` (`200`).
+  - Marked `zenledger-csv-export` as `done` and added `polymarket-zenledger-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-07 — v3.6.8 Polymarket SPLIT & MERGE Tax SEO Guide & Cluster Cross-Links
 - **New SEO Guide (`public/polymarket-merge-split-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/polymarket-merge-split-tax` explaining Polygon Conditional Token Framework (CTF) `SPLIT` (`$1.00 USDC -> 1 Yes + 1 No`) and `MERGE` (`1 Yes + 1 No -> $1.00 USDC`) FIFO cost-basis allocation, why raw Polygon syncs break on CTF mint/burn transfers, and how to combine PolyLens multi-wallet FIFO exports with CPA review, complete with `FAQPage` JSON-LD schema.
