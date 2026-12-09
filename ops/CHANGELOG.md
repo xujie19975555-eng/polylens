@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-09 — v3.7.0 CryptoTaxCalculator Generic CSV Export & Sample Endpoint
+- **CryptoTaxCalculator CSV Engine (`src/core/tax-fifo.js`, `src/core/handlers.js`):**
+  - Exported `buildCryptoTaxCalculatorCsv(events)` emitting CryptoTaxCalculator (Summ) 13-column Generic CSV (`Timestamp (UTC),Type,Base Currency,Base Amount,Quote Currency,Quote Amount,Fee Currency,Fee Amount,From,To,Blockchain,ID,Description`) with `YYYY-MM-DD HH:MM:SS` UTC timestamps, USDC cost basis (`Base Amount`) and proceeds (`Quote Amount`), `income` for ordinary rewards/rebates, `sell`/`buy` for disposals, and `lost` preserving `$0` losing redemptions.
+  - Exposed `cryptotaxcalculatorCsv` in `buildFifoTaxReport(..., { full: true })` and `/api/tax-export`, added zero-network `GET /api/tax-sample?format=cryptotaxcalculator` (`polylens-sample-cryptotaxcalculator.csv`), and updated `/api/health` manifest descriptions.
+- **Tax Export UI & Tests (`public/tax-export.html`, `public/tax-export.js`, `tests/v3-security-tax.test.mjs`):**
+  - Added `Sample CryptoTaxCalculator CSV` link and unlocked `#tax-download-cryptotaxcalculator-btn` (`polylens-cryptotaxcalculator-<year>-<suffix>.csv`), plus offline unit tests covering CSV formatting, `$0` `lost` rows, `buy` fallback, `/api/tax-sample?format=cryptotaxcalculator`, `/api/tax-export`, and UI wiring (`70/70` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-09.md`, `ops/drafts/2026-12-09.md`):**
+  - Shipped commit `5372390` to `origin main`, verified `verify-live.mjs --expect-head` (`20/20` passed) and live `GET /api/tax-sample?format=cryptotaxcalculator` (`200`).
+  - Marked `cryptotaxcalculator-csv-export` as `done` and added `polymarket-cryptotaxcalculator-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-08 — v3.6.9 ZenLedger Custom CSV Export & Sample Endpoint
 - **ZenLedger CSV Engine (`src/core/tax-fifo.js`, `src/core/handlers.js`):**
   - Exported `buildZenLedgerCsv(events)` emitting ZenLedger's 10-column Custom CSV (`Timestamp,Type,In Amount,In Currency,Out Amount,Out Currency,Fee Amount,Fee Currency,Exchange,US-Based`) with `YYYY-MM-DD HH:MM:SS` UTC timestamps, USDC proceeds (`In Amount`) and cost basis (`Out Amount`), `Staking Reward` for ordinary income, `Trade`/`Receive` for disposals, and `Lost` preserving `$0` losing redemptions.
