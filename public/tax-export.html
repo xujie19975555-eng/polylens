@@ -75,6 +75,7 @@
           <a href="/api/tax-sample?format=coinledger" download="polylens-sample-coinledger.csv" class="btn-secondary">Sample CoinLedger CSV</a>
           <a href="/api/tax-sample?format=cointracker" download="polylens-sample-cointracker.csv" class="btn-secondary">Sample CoinTracker CSV</a>
           <a href="/api/tax-sample?format=zenledger" download="polylens-sample-zenledger.csv" class="btn-secondary">Sample ZenLedger CSV</a>
+          <a href="/api/tax-sample?format=cryptotaxcalculator" download="polylens-sample-cryptotaxcalculator.csv" class="btn-secondary">Sample CryptoTaxCalculator CSV</a>
           <a href="/api/tax-sample?format=awaken" download="polylens-sample-awaken.csv" class="btn-secondary">Sample Awaken CSV</a>
           <a href="/api/tax-sample?format=txf" download="polylens-sample-turbotax.txf" class="btn-secondary">Sample TurboTax TXF</a>
         </div>
@@ -189,7 +190,7 @@
             <li><strong>Complete Event Ledger</strong> &amp; Polygonscan TxHashes (<span id="t-locked-note">locked rows</span>)</li>
             <li><strong>Koinly CSV</strong> using official <code>Koinly Date, Amount, Currency, Label (realized gain)</code> format so losses offset gains</li>
             <li><strong>IRS Form 8949 CSV</strong> with <code>Date Acquired</code> (<code>Various</code> for multi-lot), <code>Short-Term</code> / <code>Long-Term</code>, and $0-proceeds losing redemptions</li>
-            <li><strong>CoinLedger, CoinTracker, ZenLedger &amp; Awaken Tax CSVs</strong> formatted with exact platform headers &amp; preserved losses</li>
+            <li><strong>CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator &amp; Awaken Tax CSVs</strong> formatted with exact platform headers &amp; preserved losses</li>
             <li><strong>TurboTax Desktop TXF (V042)</strong> with Form 8949 codes (<code>N711</code>/<code>N713</code>) for direct desktop import</li>
             <li><strong>Full Tax-Loss Harvest CSV + CPA Summary TXT</strong> + free re-downloads through 2027-04-15</li>
           </ul>
@@ -231,6 +232,7 @@
           <button id="tax-download-coinledger-btn" class="btn-secondary">CoinLedger CSV</button>
           <button id="tax-download-cointracker-btn" class="btn-secondary">CoinTracker CSV</button>
           <button id="tax-download-zenledger-btn" class="btn-secondary">ZenLedger CSV</button>
+          <button id="tax-download-cryptotaxcalculator-btn" class="btn-secondary">CryptoTaxCalculator CSV</button>
           <button id="tax-download-awaken-btn" class="btn-secondary">Awaken CSV</button>
           <button id="tax-download-txf-btn" class="btn-secondary">TurboTax TXF</button>
           <button id="tax-download-detail-btn" class="btn-secondary">Accountant CSV</button>

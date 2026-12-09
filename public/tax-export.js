@@ -275,6 +275,10 @@ function renderTax(data) {
     if (zenledgerBtn) {
       zenledgerBtn.classList.toggle("hidden", !data.zenledgerCsv);
     }
+    const ctcBtn = $("tax-download-cryptotaxcalculator-btn");
+    if (ctcBtn) {
+      ctcBtn.classList.toggle("hidden", !data.cryptotaxcalculatorCsv);
+    }
     const awakenBtn = $("tax-download-awaken-btn");
     if (awakenBtn) {
       awakenBtn.classList.toggle("hidden", !data.awakenCsv);
@@ -464,6 +468,11 @@ $("tax-download-cointracker-btn")?.addEventListener("click", () => {
 $("tax-download-zenledger-btn")?.addEventListener("click", () => {
   if (!currentTax?.zenledgerCsv) return;
   downloadFile(currentTax.zenledgerCsv, `polylens-zenledger-${currentTax.year}-${csvSuffix()}.csv`);
+});
+
+$("tax-download-cryptotaxcalculator-btn")?.addEventListener("click", () => {
+  if (!currentTax?.cryptotaxcalculatorCsv) return;
+  downloadFile(currentTax.cryptotaxcalculatorCsv, `polylens-cryptotaxcalculator-${currentTax.year}-${csvSuffix()}.csv`);
 });
 
 $("tax-download-awaken-btn")?.addEventListener("click", () => {
