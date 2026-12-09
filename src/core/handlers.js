@@ -1,5 +1,9 @@
 import { CHAINS, PRICING, TREASURY_ADDRESS } from "./config.js";
-import { buildPaymentRequiredResponse, verifyUsdcPayment } from "./payment.js";
+import {
+  buildPaymentRequiredHeader,
+  buildPaymentRequiredResponse,
+  verifyUsdcPayment,
+} from "./payment.js";
 import {
   analyzeWallet,
   fetchLeaderboard,
@@ -33,7 +37,10 @@ import {
 import {
   X402_DATA_ENDPOINTS,
   buildCanonicalQueryKey,
+  buildOpenApiSpec,
+  buildWellKnownX402Manifest,
   executeX402DataQuery,
+  getPaidEndpointQueryParams,
 } from "./x402-data.js";
 import {
   claimTxHash,
@@ -322,7 +329,8 @@ function jsonResp(status, data, extraHeaders = {}) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type, X-Payment-Tx, X-Payment-Chain",
+      "Access-Control-Allow-Headers":
+        "Content-Type, X-Payment-Tx, X-Payment-Chain, PAYMENT-SIGNATURE, X-PAYMENT",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       ...extraHeaders,
     },
@@ -358,19 +366,41 @@ export async function handleApiRequest({
   const polyBookFn = deps.fetchPolymarketOrderbook || fetchPolymarketOrderbook;
   const runtimeEnv = deps.env || process.env;
 
-  async function requirePaidTx({ resource, description, unpaidDescription, priceUsdc, priceAtomic, scopeKey }) {
+  async function requirePaidTx({
+    resource,
+    description,
+    unpaidDescription,
+    priceUsdc,
+    priceAtomic,
+    scopeKey,
+    queryParams,
+  }) {
     const txHash = searchParams.get("tx") || getHeader("x-payment-tx") || "";
     const chain = searchParams.get("chain") || getHeader("x-payment-chain") || "auto";
+    const resolvedQueryParams = queryParams || getPaidEndpointQueryParams(resource);
+    const resolvedDescription = unpaidDescription || description;
+    const x402Headers = {
+      "PAYMENT-REQUIRED": buildPaymentRequiredHeader({
+        resource,
+        description: resolvedDescription,
+        priceAtomic,
+        queryParams: resolvedQueryParams,
+      }),
+      "Access-Control-Expose-Headers":
+        "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE",
+    };
     if (!txHash) {
       return {
         errorResp: jsonResp(
           402,
           buildPaymentRequiredResponse({
             resource,
-            description: unpaidDescription || description,
+            description: resolvedDescription,
             priceUsdc,
             priceAtomic,
-          })
+            queryParams: resolvedQueryParams,
+          }),
+          x402Headers
         ),
       };
     }
@@ -383,15 +413,20 @@ export async function handleApiRequest({
     });
     if (!verification.ok) {
       return {
-        errorResp: jsonResp(402, {
-          ...buildPaymentRequiredResponse({
-            resource,
-            description: "Payment verification failed.",
-            priceUsdc,
-            priceAtomic,
-          }),
-          verification,
-        }),
+        errorResp: jsonResp(
+          402,
+          {
+            ...buildPaymentRequiredResponse({
+              resource,
+              description: "Payment verification failed.",
+              priceUsdc,
+              priceAtomic,
+              queryParams: resolvedQueryParams,
+            }),
+            verification,
+          },
+          x402Headers
+        ),
       };
     }
 
@@ -406,20 +441,25 @@ export async function handleApiRequest({
         };
       }
       return {
-        errorResp: jsonResp(402, {
-          ...buildPaymentRequiredResponse({
-            resource,
-            description: "Transaction hash already redeemed.",
-            priceUsdc,
-            priceAtomic,
-          }),
-          error: "tx_already_used",
-          verification: {
-            ok: false,
-            reason: claim.reason,
-            message: claim.message,
+        errorResp: jsonResp(
+          402,
+          {
+            ...buildPaymentRequiredResponse({
+              resource,
+              description: "Transaction hash already redeemed.",
+              priceUsdc,
+              priceAtomic,
+              queryParams: resolvedQueryParams,
+            }),
+            error: "tx_already_used",
+            verification: {
+              ok: false,
+              reason: claim.reason,
+              message: claim.message,
+            },
           },
-        }),
+          x402Headers
+        ),
       };
     }
 
@@ -430,6 +470,22 @@ export async function handleApiRequest({
   }
 
   try {
+    if (pathname === "/.well-known/x402") {
+      return jsonResp(
+        200,
+        buildWellKnownX402Manifest(),
+        { "Cache-Control": "public, max-age=120" }
+      );
+    }
+
+    if (pathname === "/openapi.json") {
+      return jsonResp(
+        200,
+        buildOpenApiSpec(),
+        { "Cache-Control": "public, max-age=120" }
+      );
+    }
+
     if (pathname === "/api/health" || pathname === "/.well-known/x402.json") {
       return jsonResp(200, {
         service: "PolyLens Crypto Tax & Zero-Proxy x402 Data API",
@@ -633,7 +689,20 @@ export async function handleApiRequest({
     }
 
     if (pathname === "/api/tax-export") {
-      const parsed = parseTaxWallets(searchParams.get("address") || "");
+      const rawAddress = String(searchParams.get("address") || "").trim();
+      const hasTx = Boolean(searchParams.get("tx") || getHeader("x-payment-tx"));
+      if (!rawAddress && !hasTx) {
+        const year = searchParams.get("year") || "2026";
+        const gate = await requirePaidTx({
+          resource: "/api/tax-export",
+          unpaidDescription: `Full ${year} Polymarket FIFO Koinly CSV & detailed accountant ledger`,
+          priceUsdc: PRICING.taxExportUsdc,
+          priceAtomic: PRICING.taxExportAtomic,
+          scopeKey: "tax-export:probe",
+        });
+        return gate.errorResp;
+      }
+      const parsed = parseTaxWallets(rawAddress);
       if (!parsed.ok) {
         return jsonResp(400, {
           error: parsed.error,
@@ -729,7 +798,20 @@ export async function handleApiRequest({
     }
 
     if (pathname === "/api/hl-tax-export") {
-      const parsed = parseTaxWallets(searchParams.get("address") || "");
+      const rawAddress = String(searchParams.get("address") || "").trim();
+      const hasTx = Boolean(searchParams.get("tx") || getHeader("x-payment-tx"));
+      if (!rawAddress && !hasTx) {
+        const year = searchParams.get("year") || "2026";
+        const gate = await requirePaidTx({
+          resource: "/api/hl-tax-export",
+          unpaidDescription: `Full ${year} Hyperliquid Perps Koinly, Form 8949, CoinLedger, Awaken & TXF Tax Exports`,
+          priceUsdc: PRICING.taxExportUsdc,
+          priceAtomic: PRICING.taxExportAtomic,
+          scopeKey: "hl-tax-export:probe",
+        });
+        return gate.errorResp;
+      }
+      const parsed = parseTaxWallets(rawAddress);
       if (!parsed.ok) {
         return jsonResp(400, {
           error: parsed.error,

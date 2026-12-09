@@ -235,18 +235,89 @@ export async function verifyUsdcPayment({
   };
 }
 
+function normalizePaymentResource(resource, baseUrl = "https://polylens-zeta.vercel.app") {
+  const cleanBase = String(baseUrl || "https://polylens-zeta.vercel.app").replace(/\/+$/, "");
+  const fullUrl = String(resource || "").startsWith("http")
+    ? String(resource)
+    : `${cleanBase}${String(resource || "").startsWith("/") ? "" : "/"}${String(resource || "")}`;
+  return { cleanBase, fullUrl };
+}
+
+function buildBazaarSchema(queryParams = {}) {
+  const qpProps = {};
+  for (const [key, meta] of Object.entries(queryParams || {})) {
+    qpProps[key] =
+      meta && typeof meta === "object"
+        ? { type: meta.type || "string", description: meta.description || key }
+        : { type: "string", description: String(meta || key) };
+  }
+  return {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      input: {
+        type: "object",
+        properties: {
+          type: { type: "string", const: "http" },
+          method: { type: "string", enum: ["GET"] },
+          queryParams: { type: "object", properties: qpProps },
+        },
+        required: ["type", "method"],
+      },
+      output: { type: "object" },
+    },
+    required: ["input"],
+  };
+}
+
+function buildBazaarExtension(queryParams = {}, { includeSchema = true } = {}) {
+  const qpInfo = {};
+  for (const [key, meta] of Object.entries(queryParams || {})) {
+    qpInfo[key] =
+      meta && typeof meta === "object"
+        ? { type: meta.type || "string", description: meta.description || key }
+        : { type: "string", description: String(meta || key) };
+  }
+  return {
+    bazaar: {
+      info: {
+        input: {
+          type: "http",
+          method: "GET",
+          discoverable: true,
+          queryParams: qpInfo,
+        },
+        output: { type: "json" },
+      },
+      schema: includeSchema ? buildBazaarSchema(queryParams) : { output: { type: "object" } },
+    },
+  };
+}
+
 export function buildPaymentRequiredResponse({
   resource,
   description,
   priceUsdc,
   priceAtomic,
+  queryParams = {},
+  baseUrl = "https://polylens-zeta.vercel.app",
 }) {
+  const { cleanBase, fullUrl } = normalizePaymentResource(resource, baseUrl);
+  const iconUrl = `${cleanBase}/og-card.png`;
+  const bazaarExt = buildBazaarExtension(queryParams, { includeSchema: false });
+  const outputSchema = {
+    input: bazaarExt.bazaar.info.input,
+    output: { type: "object" },
+  };
   return {
+    x402Version: 1,
     error: "payment_required",
     resource,
     description,
     priceUsdc,
     payTo: TREASURY_ADDRESS,
+    serviceName: "PolyLens",
+    iconUrl,
     accepts: [
       {
         scheme: "exact",
@@ -256,6 +327,12 @@ export function buildPaymentRequiredResponse({
         symbol: "USDC",
         maxAmountRequired: priceAtomic.toString(),
         payTo: TREASURY_ADDRESS,
+        resource: fullUrl,
+        description,
+        mimeType: "application/json",
+        maxTimeoutSeconds: 120,
+        extra: { name: "USD Coin", version: "2" },
+        outputSchema,
       },
       {
         scheme: "exact",
@@ -265,6 +342,12 @@ export function buildPaymentRequiredResponse({
         symbol: "USDC",
         maxAmountRequired: priceAtomic.toString(),
         payTo: TREASURY_ADDRESS,
+        resource: fullUrl,
+        description,
+        mimeType: "application/json",
+        maxTimeoutSeconds: 120,
+        extra: { name: "USD Coin", version: "2" },
+        outputSchema,
       },
       {
         scheme: "exact",
@@ -274,10 +357,60 @@ export function buildPaymentRequiredResponse({
         symbol: "USDC.e",
         maxAmountRequired: priceAtomic.toString(),
         payTo: TREASURY_ADDRESS,
+        resource: fullUrl,
+        description,
+        mimeType: "application/json",
+        maxTimeoutSeconds: 120,
+        extra: { name: "USD Coin (PoS)", version: "1" },
+        outputSchema,
       },
     ],
+    extensions: bazaarExt,
     howToPay: {
       human: `Send ${priceUsdc} USDC on Base or Polygon to ${TREASURY_ADDRESS}, then submit the tx hash.`,
     },
   };
+}
+
+export function buildPaymentRequiredHeader({
+  resource,
+  description,
+  priceAtomic,
+  queryParams = {},
+  baseUrl = "https://polylens-zeta.vercel.app",
+}) {
+  const { cleanBase, fullUrl } = normalizePaymentResource(resource, baseUrl);
+  const v2Payload = {
+    x402Version: 2,
+    error: "PAYMENT-SIGNATURE or X-Payment-Tx header is required",
+    resource: {
+      url: fullUrl,
+      description,
+      mimeType: "application/json",
+      serviceName: "PolyLens",
+      iconUrl: `${cleanBase}/og-card.png`,
+    },
+    accepts: [
+      {
+        scheme: "exact",
+        network: "eip155:8453",
+        amount: priceAtomic.toString(),
+        asset: CHAINS.base.defaultToken,
+        payTo: TREASURY_ADDRESS,
+        maxTimeoutSeconds: 120,
+        extra: { name: "USD Coin", version: "2" },
+      },
+      {
+        scheme: "exact",
+        network: "eip155:137",
+        amount: priceAtomic.toString(),
+        asset: CHAINS.polygon.defaultToken,
+        payTo: TREASURY_ADDRESS,
+        maxTimeoutSeconds: 120,
+        extra: { name: "USD Coin", version: "2" },
+      },
+    ],
+    extensions: buildBazaarExtension(queryParams, { includeSchema: true }),
+  };
+  return Buffer.from(JSON.stringify(v2Payload), "utf8").toString("base64");
 }

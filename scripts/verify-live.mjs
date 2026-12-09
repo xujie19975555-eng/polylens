@@ -227,13 +227,39 @@ export function buildVerifySpecs(baseUrl = DEFAULT_BASE_URL, { expectedCommitSha
       },
     },
     {
+      name: "GET /.well-known/x402",
+      url: `${clean}/.well-known/x402`,
+      validate: async (res) => {
+        assertStatus(res, 200, "GET /.well-known/x402");
+        const j = await res.json();
+        if (j?.x402Version !== 2 || !Array.isArray(j?.resources) || j.resources.length < 6 || !Array.isArray(j?.services) || j.services.length < 6) {
+          throw new Error(`Invalid /.well-known/x402 manifest: ${JSON.stringify(j)}`);
+        }
+      },
+    },
+    {
+      name: "GET /openapi.json",
+      url: `${clean}/openapi.json`,
+      validate: async (res) => {
+        assertStatus(res, 200, "GET /openapi.json");
+        const j = await res.json();
+        if (j?.openapi !== "3.1.0" || !j?.paths?.["/api/x402/yc-startups"]) {
+          throw new Error(`Invalid /openapi.json spec: openapi=${j?.openapi}`);
+        }
+      },
+    },
+    {
       name: "GET /api/x402/yc-startups (unpaid 402)",
       url: `${clean}/api/x402/yc-startups?batches=2026`,
       validate: async (res) => {
         assertStatus(res, 402, "GET /api/x402/yc-startups (unpaid 402)");
+        const payReqHdr = res.headers.get("payment-required");
+        if (!payReqHdr) {
+          throw new Error("Expected non-empty PAYMENT-REQUIRED header on 402 response");
+        }
         const j = await res.json();
-        if (Number(j?.priceUsdc) !== 0.02) {
-          throw new Error(`Expected priceUsdc=0.02, got ${j?.priceUsdc}`);
+        if (j?.x402Version !== 1 || Number(j?.priceUsdc) !== 0.02) {
+          throw new Error(`Expected x402Version=1 and priceUsdc=0.02, got x402Version=${j?.x402Version}, priceUsdc=${j?.priceUsdc}`);
         }
       },
     },

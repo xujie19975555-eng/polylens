@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { claimTxHash } from "../src/core/replay-store.js";
+import { claimTxHash, getRecentMetrics, incrementMetric } from "../src/core/replay-store.js";
 import { handleApiRequest } from "../src/core/handlers.js";
 import {
   buildHlAwakenCsv,
@@ -310,5 +310,64 @@ test("/api/x402/* endpoints expose free 3-row ?preview=1 and enforce 0.02 USDC r
     const r = await handleApiRequest({ pathname: p, searchParams: new URLSearchParams(qs), deps: mockDeps });
     assert.equal(r.status, 200);
     assert.equal(JSON.parse(r.body).items.length, 1);
+  }
+});
+
+test("v3.3 discovery (/.well-known/x402, /openapi.json), bare 402 probe & hl_tax_preview/x402_preview metrics", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "polylens-x402-disc-"));
+  const storePath = path.join(dir, "replay.json");
+  await incrementMetric("hl_tax_preview", storePath);
+  await incrementMetric("x402_preview", storePath);
+  await incrementMetric("x402_preview", storePath);
+
+  const metrics = await getRecentMetrics(1, storePath);
+  const today = new Date().toISOString().slice(0, 10);
+  assert.equal(metrics.days[today].hl_tax_preview, 1);
+  assert.equal(metrics.days[today].x402_preview, 2);
+
+  for (const p of ["/api/tax-export", "/api/hl-tax-export"]) {
+    const probe = await handleApiRequest({ pathname: p, searchParams: new URLSearchParams() });
+    assert.equal(probe.status, 402);
+    const body = JSON.parse(probe.body);
+    assert.equal(body.x402Version, 1);
+    assert.equal(body.priceUsdc, 15);
+    assert.ok(probe.headers["PAYMENT-REQUIRED"]);
+    const decoded = JSON.parse(Buffer.from(probe.headers["PAYMENT-REQUIRED"], "base64").toString("utf8"));
+    assert.equal(decoded.x402Version, 2);
+    assert.ok(decoded.extensions?.bazaar?.schema);
+
+    const badAddr = await handleApiRequest({
+      pathname: p,
+      searchParams: new URLSearchParams("address=notanaddress"),
+    });
+    assert.equal(badAddr.status, 400);
+  }
+
+  const manifestRes = await handleApiRequest({
+    pathname: "/.well-known/x402",
+    searchParams: new URLSearchParams(),
+  });
+  assert.equal(manifestRes.status, 200);
+  const manifest = JSON.parse(manifestRes.body);
+  assert.equal(manifest.x402Version, 2);
+  assert.equal(manifest.resources.length, 6);
+  assert.equal(manifest.services.length, 6);
+
+  const openapiRes = await handleApiRequest({
+    pathname: "/openapi.json",
+    searchParams: new URLSearchParams(),
+  });
+  assert.equal(openapiRes.status, 200);
+  const openapi = JSON.parse(openapiRes.body);
+  assert.equal(openapi.openapi, "3.1.0");
+  for (const route of [
+    "/api/tax-export",
+    "/api/hl-tax-export",
+    "/api/x402/yc-startups",
+    "/api/x402/ats-jobs",
+    "/api/x402/shopify-products",
+    "/api/x402/appstore-reviews",
+  ]) {
+    assert.ok(openapi.paths[route], `Missing OpenAPI path ${route}`);
   }
 });

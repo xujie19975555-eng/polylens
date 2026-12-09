@@ -17,6 +17,8 @@
     { "source": "/polymarket-coinledger-awaken-tax", "destination": "/polymarket-coinledger-awaken-tax.html" },
     { "source": "/polymarket-merge-split-tax", "destination": "/polymarket-merge-split-tax.html" },
     { "source": "/api/(.*)", "destination": "/api/router" },
-    { "source": "/.well-known/x402.json", "destination": "/api/router" }
+    { "source": "/.well-known/x402", "destination": "/api/router" },
+    { "source": "/.well-known/x402.json", "destination": "/api/router" },
+    { "source": "/openapi.json", "destination": "/api/router" }
   ]
 }

@@ -1,4 +1,4 @@
-import { PRICING } from "./config.js";
+import { CHAINS, PRICING, TREASURY_ADDRESS } from "./config.js";
 import {
   buildYcSummary,
   enrichBatchContacts,
@@ -274,4 +274,237 @@ export async function executeX402DataQuery(
   }
 
   return null;
+}
+
+const PAID_QUERY_PARAMS = {
+  "/api/tax-export": {
+    address: { type: "string", description: "0x EVM wallet address(es), comma-separated (1-5 wallets)" },
+    year: { type: "string", description: "Tax year (default 2026)" },
+  },
+  "/api/hl-tax-export": {
+    address: { type: "string", description: "0x Hyperliquid wallet address(es), comma-separated (1-5 wallets)" },
+    year: { type: "string", description: "Tax year (default 2026)" },
+  },
+  "/api/x402/yc-startups": {
+    batches: { type: "string", description: "YC batches comma-separated or 'all' (default 2026)" },
+    industries: { type: "string", description: "Comma-separated industry filter" },
+    keywords: { type: "string", description: "Comma-separated keyword filter" },
+    isHiringOnly: { type: "string", description: "1 or 0" },
+    maxCompanies: { type: "string", description: "Max results (1-500, default 50)" },
+    enrichContacts: { type: "string", description: "1 or 0 to enrich emails & ATS URLs" },
+  },
+  "/api/x402/ats-jobs": {
+    targets: { type: "string", description: "Comma-separated provider:slug or ATS URLs (max 5)" },
+    keywords: { type: "string", description: "Comma-separated job title/skill keywords" },
+    locations: { type: "string", description: "Comma-separated location filter" },
+    remoteOnly: { type: "string", description: "1 or 0" },
+    maxJobsPerCompany: { type: "string", description: "Max jobs per company (1-100, default 25)" },
+  },
+  "/api/x402/shopify-products": {
+    storeUrls: { type: "string", description: "Comma-separated Shopify store domains/URLs (max 5)" },
+    keywords: { type: "string", description: "Comma-separated title/tag keywords" },
+    inStockOnly: { type: "string", description: "1 or 0" },
+    onSaleOnly: { type: "string", description: "1 or 0" },
+    maxProductsPerStore: { type: "string", description: "Max products per store (1-150, default 50)" },
+  },
+  "/api/x402/appstore-reviews": {
+    appIds: { type: "string", description: "Comma-separated Apple trackIds/URLs/names" },
+    searchTerms: { type: "string", description: "Comma-separated App Store search queries" },
+    countries: { type: "string", description: "Comma-separated 2-letter storefront codes (default us)" },
+    maxRating: { type: "string", description: "Maximum star rating 1-5 (default 3)" },
+    churnOnly: { type: "string", description: "1 or 0 to keep churn/cancellation signals only" },
+  },
+};
+
+export function getPaidEndpointQueryParams(resourcePath) {
+  return PAID_QUERY_PARAMS[String(resourcePath || "").trim()] || {};
+}
+
+function buildManifestServiceEntry({ path, description, priceUsd, maxAmountRequired, queryParams }) {
+  const qpInfo = {};
+  const qpSchema = {};
+  for (const [key, meta] of Object.entries(queryParams || {})) {
+    qpInfo[key] = meta.description || key;
+    qpSchema[key] = { type: meta.type || "string", description: meta.description || key };
+  }
+  return {
+    path,
+    description,
+    enabled: true,
+    payment: {
+      scheme: "exact",
+      network: "eip155:8453",
+      asset: CHAINS.base.defaultToken,
+      payTo: TREASURY_ADDRESS,
+      maxAmountRequired: String(maxAmountRequired),
+      priceUsd,
+    },
+    extensions: {
+      bazaar: {
+        info: {
+          input: { type: "http", method: "GET", queryParams: qpInfo },
+          output: { type: "json", format: "application/json" },
+        },
+        schema: {
+          $schema: "https://json-schema.org/draft/2020-12/schema",
+          type: "object",
+          properties: {
+            input: {
+              type: "object",
+              properties: {
+                type: { type: "string", const: "http" },
+                method: { type: "string", enum: ["GET"] },
+                queryParams: { type: "object", properties: qpSchema },
+              },
+              required: ["type", "method"],
+            },
+            output: { type: "object" },
+          },
+          required: ["input"],
+        },
+      },
+    },
+  };
+}
+
+export function buildWellKnownX402Manifest(baseUrl = "https://polylens-zeta.vercel.app") {
+  const cleanBase = String(baseUrl || "https://polylens-zeta.vercel.app").replace(/\/+$/, "");
+  const services = [
+    ...X402_DATA_ENDPOINTS.map((ep) =>
+      buildManifestServiceEntry({
+        path: ep.path,
+        description: ep.description,
+        priceUsd: ep.priceUsdc,
+        maxAmountRequired: PRICING.x402DataAtomic.toString(),
+        queryParams: getPaidEndpointQueryParams(ep.path),
+      })
+    ),
+    buildManifestServiceEntry({
+      path: "/api/tax-export",
+      description:
+        "Full 2026 Polymarket FIFO Koinly, IRS Form 8949, CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator, Awaken, TurboTax TXF, Harvest CSV & CPA Summary exports (15 USDC single / 29 USDC up to 5 wallets).",
+      priceUsd: PRICING.taxExportUsdc,
+      maxAmountRequired: PRICING.taxExportAtomic.toString(),
+      queryParams: getPaidEndpointQueryParams("/api/tax-export"),
+    }),
+    buildManifestServiceEntry({
+      path: "/api/hl-tax-export",
+      description:
+        "Full 2026 Hyperliquid perpetuals Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax TXF, Harvest Sheet & CPA Summary exports (15 USDC single / 29 USDC up to 5 wallets).",
+      priceUsd: PRICING.taxExportUsdc,
+      maxAmountRequired: PRICING.taxExportAtomic.toString(),
+      queryParams: getPaidEndpointQueryParams("/api/hl-tax-export"),
+    }),
+  ];
+
+  return {
+    version: 1,
+    x402Version: 2,
+    name: "PolyLens",
+    description:
+      "Zero-KYC Polymarket & Hyperliquid 2026 Crypto Tax Exports and Zero-Proxy B2B Data APIs (YC Startups, ATS Jobs, Shopify Products, App Store Reviews) payable in USDC on Base & Polygon.",
+    treasury: TREASURY_ADDRESS,
+    resources: services.map((s) => `${cleanBase}${s.path}`),
+    services,
+  };
+}
+
+function buildOpenApiOperation({ summary, description, queryParams = {}, isPaid = true, priceUsdc = 0 }) {
+  const parameters = Object.entries(queryParams).map(([name, meta]) => ({
+    name,
+    in: "query",
+    required: false,
+    description: meta.description || name,
+    schema: { type: meta.type || "string" },
+  }));
+  if (isPaid) {
+    parameters.push({
+      name: "tx",
+      in: "query",
+      required: false,
+      description: `Base or Polygon USDC payment tx hash (${priceUsdc} USDC to ${TREASURY_ADDRESS})`,
+      schema: { type: "string" },
+    });
+  }
+  const responses = {
+    200: {
+      description: "JSON payload",
+      content: { "application/json": { schema: { type: "object" } } },
+    },
+  };
+  if (isPaid) {
+    responses[402] = {
+      description: `HTTP 402 Payment Required (${priceUsdc} USDC on Base or Polygon via x402 PAYMENT-REQUIRED header or tx hash)`,
+      content: { "application/json": { schema: { type: "object" } } },
+    };
+  }
+  return { get: { summary, description, parameters, responses } };
+}
+
+export function buildOpenApiSpec(baseUrl = "https://polylens-zeta.vercel.app") {
+  const cleanBase = String(baseUrl || "https://polylens-zeta.vercel.app").replace(/\/+$/, "");
+  const paths = {
+    "/api/wallet": buildOpenApiOperation({
+      summary: "Free Polymarket Wallet Audit",
+      description: "Free Polymarket lifetime PnL, win rate, entry fees burned, and redeemable balance.",
+      queryParams: { address: { type: "string", description: "0x EVM wallet address" } },
+      isPaid: false,
+    }),
+    "/api/tax-preview": buildOpenApiOperation({
+      summary: "Free Polymarket 2026 FIFO Tax Preview",
+      description: "Free /v2/activity FIFO realized PnL and Pre-Dec 31 harvestable loss summary.",
+      queryParams: getPaidEndpointQueryParams("/api/tax-export"),
+      isPaid: false,
+    }),
+    "/api/hl-tax-preview": buildOpenApiOperation({
+      summary: "Free Hyperliquid 2026 Perps Tax Preview",
+      description: "Free Hyperliquid perps closed PnL, hourly funding, and underwater harvest preview.",
+      queryParams: getPaidEndpointQueryParams("/api/hl-tax-export"),
+      isPaid: false,
+    }),
+    "/api/x402/catalog": buildOpenApiOperation({
+      summary: "List PolyLens x402 B2B Data APIs",
+      description: "Catalog of zero-KYC $0.02 USDC/call data endpoints.",
+      isPaid: false,
+    }),
+    "/api/tax-export": buildOpenApiOperation({
+      summary: "Polymarket 2026 FIFO Tax & Harvest Export",
+      description: "Full Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax TXF & Harvest CSV bundle (15 USDC single / 29 USDC up to 5 wallets).",
+      queryParams: getPaidEndpointQueryParams("/api/tax-export"),
+      isPaid: true,
+      priceUsdc: PRICING.taxExportUsdc,
+    }),
+    "/api/hl-tax-export": buildOpenApiOperation({
+      summary: "Hyperliquid 2026 Perps Tax & Harvest Export",
+      description: "Full Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax TXF & Harvest CSV bundle (15 USDC single / 29 USDC up to 5 wallets).",
+      queryParams: getPaidEndpointQueryParams("/api/hl-tax-export"),
+      isPaid: true,
+      priceUsdc: PRICING.taxExportUsdc,
+    }),
+  };
+
+  for (const ep of X402_DATA_ENDPOINTS) {
+    paths[ep.path] = buildOpenApiOperation({
+      summary: ep.title,
+      description: `${ep.description} Pass preview=1 for free 3-row sample.`,
+      queryParams: {
+        ...getPaidEndpointQueryParams(ep.path),
+        preview: { type: "string", description: "Set preview=1 for a free 3-row sample" },
+      },
+      isPaid: true,
+      priceUsdc: ep.priceUsdc,
+    });
+  }
+
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "PolyLens API",
+      version: "3.3.0",
+      description:
+        "Zero-KYC Polymarket & Hyperliquid 2026 Crypto Tax Exports and Zero-Proxy x402 B2B Data APIs payable in USDC on Base and Polygon.",
+    },
+    servers: [{ url: cleanBase }],
+    paths,
+  };
 }

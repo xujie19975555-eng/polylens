@@ -132,6 +132,8 @@ export async function getRecentMetrics(days = 7, localStorePath = LOCAL_STORE_PA
   const names = [
     "wallet_audit",
     "tax_preview",
+    "hl_tax_preview",
+    "x402_preview",
     "pay_click",
     "tx_verified",
     "copy_cta_click",
@@ -146,6 +148,8 @@ export async function getRecentMetrics(days = 7, localStorePath = LOCAL_STORE_PA
     out[d] = {
       wallet_audit: 0,
       tax_preview: 0,
+      hl_tax_preview: 0,
+      x402_preview: 0,
       pay_click: 0,
       tx_verified: 0,
       copy_cta_click: 0,

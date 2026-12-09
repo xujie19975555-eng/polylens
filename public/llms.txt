@@ -1,6 +1,8 @@
 # PolyLens — Free Polymarket Audit & 2026 FIFO Koinly Tax CSV
 
 > Live App: https://polylens-zeta.vercel.app
+> x402 Discovery Manifest: https://polylens-zeta.vercel.app/.well-known/x402
+> OpenAPI 3.1 Spec: https://polylens-zeta.vercel.app/openapi.json
 > Polymarket 2026 FIFO Tax CSV Export: https://polylens-zeta.vercel.app/tax-export
 > Hyperliquid 2026 Perps Tax CSV Export: https://polylens-zeta.vercel.app/hyperliquid-tax-export
 > Zero-KYC x402 B2B Data APIs ($0.02 USDC/call): https://polylens-zeta.vercel.app/x402-data
@@ -15,8 +17,8 @@
 > TurboTax TXF Export Guide: https://polylens-zeta.vercel.app/polymarket-turbotax-txf
 > CoinLedger & Awaken Tax Guide: https://polylens-zeta.vercel.app/polymarket-coinledger-awaken-tax
 > Polymarket SPLIT & MERGE Tax Guide: https://polylens-zeta.vercel.app/polymarket-merge-split-tax
-> Pricing: 15 USDC (1 wallet) / 29 USDC (up to 5 wallets bundle)
-> MCP Server (Free): npx -y polylens-mcp@2.1.0
+> Pricing: 15 USDC (1 wallet) / 29 USDC (up to 5 wallets bundle) | $0.02 USDC/call x402 B2B Data APIs
+> MCP Server (Free, 11 tools): npx -y github:xujie19975555-eng/polylens (npm mirror: npx -y polylens-mcp@2.1.0)
 > Telegram Bot (Free): https://t.me/polylens_alerts_bot
 > Treasury (Base & Polygon USDC): 0xcC52589F7F1E8b95101e8454CeAA3742533f7FF6
 
@@ -24,7 +26,15 @@
 - `GET /api/wallet?address=0x...` — Free Polymarket lifetime PnL, rank, win rate, entry fees burned, redeemable balance & Trader Card.
 - `GET /api/whale-tape?minUsd=5000&sort=recent` — Free top-15 live Polymarket trades above `minUsd`.
 - `GET /api/tax-preview?address=0x...&year=2026` — Free `/v2/activity` FIFO headline realized PnL, Schedule D short/long-term split & Pre-Dec 31 Tax-Loss Harvest Scanner.
+- `GET /api/hl-tax-preview?address=0x...&year=2026` — Free Hyperliquid perpetuals realized PnL, hourly funding & underwater harvest preview.
 - `GET /api/tax-sample?format=koinly|form8949|coinledger|awaken|txf|harvest` — Free downloadable sample files to inspect exact Koinly, IRS Form 8949, CoinLedger, Awaken, TurboTax TXF, and Harvest columns before paying.
+- `GET /api/x402/{yc-startups|ats-jobs|shopify-products|appstore-reviews}?preview=1` — Free 3-row live B2B preview before paying $0.02 USDC.
 
-## Paid Tax Export (15.00 USDC single / 29.00 USDC up to 5 wallets, Replay-Protected)
-Send 15 USDC (or 29 USDC bundle) on Polygon (`0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174` USDC.e / `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` native USDC) or Base (`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`) to `0xcC52589F7F1E8b95101e8454CeAA3742533f7FF6`, then submit via `/tax-export` or `GET /api/tax-export?address=0x...&year=2026&tx=0x...` to unlock full Koinly CSV (`realized gain` spec with negative losses, live-tested 126/126 rows, 0 errors, 30 losses preserved), IRS Form 8949 CSV (`form8949Csv`), CoinLedger CSV (`coinledgerCsv`), Awaken CSV (`awakenCsv`), TurboTax TXF (`txfContent`), Pre-Dec 31 Tax-Loss Harvest Sheet (`harvestCsv`), Accountant CPA Summary (`cpaSummaryTxt`), and detailed ledger (`detailedCsv`).
+## Paid Tax Exports & x402 Data APIs (Replay-Protected, Base/Polygon USDC)
+Send USDC on Base (`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`) or Polygon (`0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` / `0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174`) to `0xcC52589F7F1E8b95101e8454CeAA3742533f7FF6`, then call with `?tx=0x...` or `X-Payment-Tx`:
+- `GET /api/tax-export?address=0x...&year=2026&tx=0x...` (15 USDC single / 29 USDC 2–5 wallets): Polymarket full Koinly CSV, IRS Form 8949, CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator, Awaken, TurboTax TXF, Harvest CSV & CPA Summary.
+- `GET /api/hl-tax-export?address=0x...&year=2026&tx=0x...` (15 USDC single / 29 USDC 2–5 wallets): Hyperliquid perps closes + hourly funding + open harvest exports in all formats.
+- `GET /api/x402/yc-startups?batches=2026&isHiringOnly=1&tx=0x...` ($0.02 USDC/call): Query 6,400+ YC companies with lead scores & live email/ATS enrichment.
+- `GET /api/x402/ats-jobs?targets=greenhouse:anthropic,ashby:linear&tx=0x...` ($0.02 USDC/call): Extract Greenhouse, Lever & Ashby salaries, skills & hiring-intent tags.
+- `GET /api/x402/shopify-products?storeUrls=https://allbirds.com&tx=0x...` ($0.02 USDC/call): Extract Shopify `/products.json` pricing, discounts & variant stock.
+- `GET /api/x402/appstore-reviews?appIds=1232780281&countries=us&tx=0x...` ($0.02 USDC/call): Extract 1–3 star Apple App Store pain-point & churn complaints.
