@@ -17,6 +17,7 @@
 > TurboTax TXF Export Guide: https://polylens-zeta.vercel.app/polymarket-turbotax-txf
 > CoinLedger & Awaken Tax Guide: https://polylens-zeta.vercel.app/polymarket-coinledger-awaken-tax
 > Polymarket SPLIT & MERGE Tax Guide: https://polylens-zeta.vercel.app/polymarket-merge-split-tax
+> Polymarket FIFO vs LIFO Cost-Basis Guide: https://polylens-zeta.vercel.app/polymarket-fifo-vs-lifo-tax
 > Pricing: 15 USDC (1 wallet) / 29 USDC (up to 5 wallets bundle) | $0.02 USDC/call x402 B2B Data APIs
 > MCP Server (Free, 11 tools): npx -y github:xujie19975555-eng/polylens (npm mirror: npx -y polylens-mcp@2.1.0)
 > Telegram Bot (Free): https://t.me/polylens_alerts_bot

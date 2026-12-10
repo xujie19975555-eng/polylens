@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polymarket FIFO vs. LIFO &amp; Specific ID Tax Guide (2026): Cost-Basis Rules — PolyLens</title>
+  <meta name="description" content="Compare IRS default FIFO vs. Specific Identification and LIFO cost-basis accounting for Polymarket ERC-1155 prediction shares, multi-lot partial sells, year-end timing, and Form 8949 / Koinly exports." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/polymarket-fifo-vs-lifo-tax" />
+  <meta property="og:title" content="Polymarket FIFO vs. LIFO &amp; Specific ID Tax Guide (2026): Cost-Basis Rules" />
+  <meta property="og:description" content="Understand why IRS FIFO is the default for Polymarket ERC-1155 outcome tokens, when Specific ID or LIFO applies, and how partial sells across year-end change realized 2026 gains." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is FIFO or LIFO the IRS default for Polymarket prediction market taxes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "FIFO (First-In, First-Out) is the IRS default cost-basis method whenever a trader does not make a valid, contemporaneous Specific Identification election for the exact ERC-1155 lot being sold or redeemed. Under wallet-by-wallet IRS digital asset regulations (26 CFR 1.1012-1(j) / Rev. Proc. 2024-28), FIFO tracks purchases chronologically per wallet and outcome token_id."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I use LIFO or HIFO for Polymarket ERC-1155 shares?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "LIFO (Last-In, First-Out) and HIFO (Highest-In, First-Out) are forms of Specific Identification, not standalone defaults. Because Polymarket outcome tokens are fungible ERC-1155 balances per token_id within a single proxy wallet, claiming LIFO or HIFO requires contemporaneous records identifying the specific acquisition lot before or at the time of each disposal, plus consistent wallet-by-wallet tracking."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does FIFO vs. LIFO change my total profit on a resolved Polymarket market?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Once a market resolves and you sell or redeem 100% of your shares within the same calendar year, FIFO and LIFO produce the exact same total net gain or loss. Cost-basis ordering only shifts timing when you partially exit a position before December 31 and carry remaining shares into the next tax year, or when separating short-term vs. long-term holding periods."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does PolyLens match Polymarket lots across proxy and EOA wallets?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PolyLens computes chronological FIFO per ERC-1155 outcome token_id from Polymarket /v2/activity, tracks acquiredDate ('Various' for multi-lot sales) and Short-Term vs. Long-Term classification, preserves $0.00 losing REDEEM disposals, and can merge up to 5 proxy/EOA wallets into one FIFO ledger for Form 8949, Koinly, CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator, Awaken, and TurboTax TXF."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">FIFO VS. LIFO TAX</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/polymarket-form-8949-tax" class="nav-btn" style="text-decoration:none;">Form 8949 Guide</a>
+        <a href="/polymarket-tax-csv-koinly" class="nav-btn" style="text-decoration:none;">Koinly Guide</a>
+        <a href="/polymarket-tax-loss-harvesting" class="nav-btn" style="text-decoration:none;">Loss Harvesting</a>
+        <a href="/tax-export" class="nav-btn active" style="text-decoration:none;">2026 Tax CSV (15 USDC)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">IRS Cost-Basis Rules · Wallet-by-Wallet Accounting · 2026 Form 8949</div>
+        <h1><span class="gradient-text">Polymarket FIFO vs. LIFO Tax Guide</span> (2026): Cost-Basis Methods Explained</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          If you scaled into a Polymarket Yes/No position across multiple fills and sold part of it before resolution, should you report gains using <strong>FIFO</strong>, <strong>LIFO</strong>, or <strong>Specific Identification</strong>? Here is how IRS default FIFO works on Polygon ERC-1155 lots and when ordering actually changes your 2026 tax bill.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Preview 2026 FIFO Gains Free →</a>
+          <a href="/api/tax-sample?format=form8949" download="polylens-sample-form8949.csv" class="btn-secondary" style="text-decoration:none;">Download Sample Form 8949 CSV</a>
+          <a href="/api/tax-sample?format=koinly" download="polylens-sample-koinly.csv" class="btn-secondary" style="text-decoration:none;">Sample Koinly CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. FIFO vs. LIFO vs. Specific ID for Polymarket ERC-1155 Shares</h2>
+        <p>
+          Every Polymarket outcome share is a Polygon ERC-1155 token identified by its market <code>token_id</code>. Under U.S. IRS digital asset cost-basis rules (including wallet-by-wallet accounting under 26 CFR § 1.1012-1(j) / Rev. Proc. 2024-28), <strong>FIFO (First-In, First-Out)</strong> is the mandatory default unless you contemporaneously identify a specific lot at the time of sale.
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Lot Matching Order</th>
+              <th>IRS Record-Keeping Requirement</th>
+              <th>Best Fit for Polymarket</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>FIFO (IRS Default)</strong></td>
+              <td>Oldest <code>BUY</code> lot in the wallet closes first.</td>
+              <td>Standard chronological trade log per <code>token_id</code>; no prior lot-election paperwork needed.</td>
+              <td><strong>Recommended default</strong> for Form 8949, Koinly, CoinLedger, CoinTracker, ZenLedger, and CPA handoff.</td>
+            </tr>
+            <tr>
+              <td><strong>Specific ID</strong></td>
+              <td>You explicitly designate which prior <code>BUY</code> lot is sold before or at disposal.</td>
+              <td>Requires contemporaneous written/electronic identification of exact units &amp; basis prior to settlement.</td>
+              <td>Rarely practical on fast Polymarket CLOB fills without automated lot-tagging software.</td>
+            </tr>
+            <tr>
+              <td><strong>LIFO / HIFO</strong></td>
+              <td>Newest (<code>LIFO</code>) or highest-cost (<code>HIFO</code>) lot closes first.</td>
+              <td>Treated by the IRS as a Specific ID election—invalid if applied retroactively at tax-filing time without contemporaneous records.</td>
+              <td>Only usable if your crypto tax software or records contemporaneously lock wallet-by-wallet Specific ID before year-end.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Worked Example: When FIFO vs. LIFO Changes Your 2026 Tax Return</h2>
+        <p>
+          Suppose you buy <code>1,000 Yes</code> shares in two tranches during December 2026, trim half before New Year's Eve, and hold the remaining <code>500 Yes</code> shares into a January 2027 market resolution at <code>$1.00</code>:
+        </p>
+        <ul>
+          <li><strong>Lot A (Dec 5, 2026):</strong> Buy <code>500 Yes</code> at <code>$0.40</code> (cost basis = <code>$200.00</code>).</li>
+          <li><strong>Lot B (Dec 18, 2026):</strong> Buy <code>500 Yes</code> at <code>$0.72</code> (cost basis = <code>$360.00</code>).</li>
+          <li><strong>Partial Exit (Dec 28, 2026):</strong> Sell <code>500 Yes</code> at <code>$0.80</code> (proceeds = <code>$400.00</code>).</li>
+        </ul>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>2026 Realized Gain (Dec 28 Sell)</th>
+              <th>Remaining Basis Carried to 2027</th>
+              <th>Combined 2026 + 2027 Net Gain</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>FIFO</strong></td>
+              <td><code>$400.00 - $200.00 = +$200.00</code> (closes Lot A)</td>
+              <td><code>$360.00</code> (Lot B → <code>+$140.00</code> on $1.00 redeem)</td>
+              <td><code>+$340.00</code></td>
+            </tr>
+            <tr>
+              <td><strong>LIFO / Specific ID</strong></td>
+              <td><code>$400.00 - $360.00 = +$40.00</code> (closes Lot B)</td>
+              <td><code>$200.00</code> (Lot A → <code>+$300.00</code> on $1.00 redeem)</td>
+              <td><code>+$340.00</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          <strong>Key takeaway:</strong> If you close the entire market before December 31, FIFO and LIFO yield the <em>exact same</em> net taxable gain (<code>+$340.00</code>). Ordering only shifts realized gain between tax years when a position straddles December 31—or if a multi-year market crosses the 1-year Short-Term vs. Long-Term holding threshold.
+        </p>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Why Wallet-by-Wallet FIFO &amp; $0 Losing Redemptions Matter Most</h2>
+        <p>
+          For 95%+ of Polymarket traders, the biggest tax-filing errors are not FIFO vs. LIFO—they are broken wallet syncs and missing <code>$0.00</code> losing settlements:
+        </p>
+        <ol>
+          <li><strong>Multi-lot Form 8949 dates:</strong> When a single Polymarket sell or <code>REDEEM</code> closes two earlier <code>BUY</code> lots from different dates, Form 8949 expects <code>Date Acquired = Various</code> (with Short-Term vs. Long-Term accurately checked).</li>
+          <li><strong>Wallet-by-wallet isolation vs. proxy + EOA merging:</strong> Never mix unrelated custodial exchange balances with your Polygon proxy wallet, but do merge your own Polymarket proxy/EOA addresses if you transferred shares between them. PolyLens supports up to 5 proxy/EOA wallets in one chronological FIFO ledger (<strong>29 USDC</strong>; single wallet <strong>15 USDC</strong>).</li>
+          <li><strong>Preserving $0.00 losing redemptions:</strong> Naive CSVs drop expired losing outcomes completely, hiding deductible capital losses. PolyLens explicitly closes losing FIFO lots with <code>Proceeds = $0.00</code> across Koinly, IRS Form 8949, CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator, Awaken, and TurboTax Desktop <code>.TXF</code>.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens provides informational FIFO ledger reconstructions from public Polymarket <code>/v2/activity</code> data and does not constitute tax, legal, or CPA advice. Consult a qualified tax professional before electing Specific Identification or switching cost-basis methods under Rev. Proc. 2024-28.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Run Free 2026 FIFO Tax Preview →</a>
+          <a href="/polymarket-form-8949-tax" class="btn-ghost" style="text-decoration:none;">Read IRS Form 8949 Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Polymarket Tax Guides">
+      <a href="/tax-export">2026 Tax CSV Export</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/kalshi-vs-polymarket-tax">Kalshi vs. Polymarket Tax</a>
+      <a href="/polymarket-tax-loss-harvesting">Tax-Loss Harvesting</a>
+      <a href="/polymarket-wash-sale-tax">Wash-Sale Tax Rules</a>
+      <a href="/polymarket-1099-da-faq">Form 1099-DA FAQ</a>
+      <a href="/polymarket-koinly-missing-purchase-history">Koinly Missing Basis Fix</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-merge-split-tax">SPLIT &amp; MERGE Tax</a>
+      <a href="/polymarket-fifo-vs-lifo-tax">FIFO vs. LIFO Tax</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Polymarket FIFO vs. LIFO Cost-Basis Guide · Informational FIFO ledger only (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>

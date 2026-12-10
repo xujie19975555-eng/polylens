@@ -162,6 +162,11 @@ export function buildVerifySpecs(baseUrl = DEFAULT_BASE_URL, { expectedCommitSha
       validate: (res) => assertStatus(res, 200, "GET /polymarket-merge-split-tax"),
     },
     {
+      name: "GET /polymarket-fifo-vs-lifo-tax",
+      url: `${clean}/polymarket-fifo-vs-lifo-tax`,
+      validate: (res) => assertStatus(res, 200, "GET /polymarket-fifo-vs-lifo-tax"),
+    },
+    {
       name: "GET /api/health",
       url: `${clean}/api/health`,
       validate: async (res) => {
