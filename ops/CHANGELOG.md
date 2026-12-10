@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-10 — v3.7.1 Polymarket FIFO vs. LIFO Cost-Basis SEO Guide
+- **New SEO Guide (`public/polymarket-fifo-vs-lifo-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/polymarket-fifo-vs-lifo-tax` comparing IRS default FIFO vs. Specific Identification / LIFO / HIFO record-keeping for Polymarket ERC-1155 outcome tokens (`26 CFR § 1.1012-1(j)` / Rev. Proc. 2024-28), including a worked December 31 partial-exit timing comparison table, multi-lot `Various` acquiredDate handling, `$0.00` losing redemption preservation, and `FAQPage` JSON-LD schema.
+  - Wired `/polymarket-fifo-vs-lifo-tax` into unified `nav.footer-links` across `/tax-export` and all 11 existing tax SEO guides, plus `GET /polymarket-fifo-vs-lifo-tax` in `scripts/verify-live.mjs`.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Expanded SEO cluster footer cross-link coverage to all 12 cluster pages, updated `verify-live.mjs` spec count assertions (`23` specs), and added dedicated route/sitemap/llms/`FAQPage` JSON-LD validation for `public/polymarket-fifo-vs-lifo-tax.html` (`72/72` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-10.md`, `ops/drafts/2026-12-10.md`):**
+  - Shipped commit `08ae761` to `origin main`, verified `verify-live.mjs --expect-head` (`23/23` passed, including `GET /polymarket-fifo-vs-lifo-tax` `200`, `241ms`).
+  - Marked `polymarket-fifo-vs-lifo-tax-seo` as `done` and added `polymarket-taxbit-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-09 — v3.7.0 CryptoTaxCalculator Generic CSV Export & Sample Endpoint
 - **CryptoTaxCalculator CSV Engine (`src/core/tax-fifo.js`, `src/core/handlers.js`):**
   - Exported `buildCryptoTaxCalculatorCsv(events)` emitting CryptoTaxCalculator (Summ) 13-column Generic CSV (`Timestamp (UTC),Type,Base Currency,Base Amount,Quote Currency,Quote Amount,Fee Currency,Fee Amount,From,To,Blockchain,ID,Description`) with `YYYY-MM-DD HH:MM:SS` UTC timestamps, USDC cost basis (`Base Amount`) and proceeds (`Quote Amount`), `income` for ordinary rewards/rebates, `sell`/`buy` for disposals, and `lost` preserving `$0` losing redemptions.
