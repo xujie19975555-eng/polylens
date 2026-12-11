@@ -15,6 +15,7 @@ import {
   buildCoinTrackerCsv,
   buildZenLedgerCsv,
   buildCryptoTaxCalculatorCsv,
+  buildTaxBitCsv,
   buildAwakenCsv,
   buildTurboTaxTxf,
   buildCpaSummaryTxt,
@@ -392,6 +393,7 @@ test("buildFifoTaxReport full:true and /api/tax-export include form8949Csv along
     assert.equal(body.cointrackerCsv, report.cointrackerCsv);
     assert.equal(body.zenledgerCsv, report.zenledgerCsv);
     assert.equal(body.cryptotaxcalculatorCsv, report.cryptotaxcalculatorCsv);
+    assert.equal(body.taxbitCsv, report.taxbitCsv);
     assert.equal(body.awakenCsv, report.awakenCsv);
     assert.equal(body.txfExport, report.txfExport);
     assert.ok(typeof body.txfExport === "string" && body.txfExport.startsWith("V042\n"));
@@ -1186,4 +1188,68 @@ test("buildCryptoTaxCalculatorCsv emits UTC timestamps, USDC basis/proceeds, and
   assert.ok(taxExportHtml.includes("tax-download-cryptotaxcalculator-btn"));
   assert.ok(taxExportJs.includes("cryptotaxcalculatorCsv"));
   assert.ok(taxExportJs.includes("tax-download-cryptotaxcalculator-btn"));
+});
+
+test("buildTaxBitCsv emits ISO UTC timestamps, transaction types, and preserved $0 losses; wired to /api/tax-sample and UI", async () => {
+  const tBuy = Date.UTC(2026, 1, 10, 10, 0, 0) / 1000;
+  const tSell = Date.UTC(2026, 2, 15, 14, 5, 9) / 1000;
+  const tRedeem = Date.UTC(2026, 2, 20, 18, 30, 0) / 1000;
+
+  const ledger = computeFifoTaxLedger(
+    [
+      { type: "TRADE", side: "BUY", token_id: "W", size: 100, usdc_size: 40, timestamp: tBuy, transaction_hash: "0xw1", title: "Win Market", outcome: "Yes" },
+      { type: "TRADE", side: "SELL", token_id: "W", size: 100, usdc_size: 75, timestamp: tSell, transaction_hash: "0xw2", title: "Win Market", outcome: "Yes" },
+      { type: "TRADE", side: "BUY", token_id: "L", size: 200, usdc_size: 120.5, timestamp: tBuy, transaction_hash: "0xl1", title: "Loss Market", outcome: "No" },
+      { type: "REDEEM", token_id: "L", size: 200, usdc_size: 0, timestamp: tRedeem, transaction_hash: "0xl2", title: "Loss Market", outcome: "No" },
+      { type: "REWARD", size: 12.5, usdc_size: 12.5, timestamp: tRedeem, transaction_hash: "0xr1", title: "Liquidity Reward" },
+    ],
+    { year: "2026" }
+  );
+
+  const taxbitCsv = buildTaxBitCsv(ledger.events);
+  const taxbitLines = taxbitCsv.split("\n");
+  assert.equal(
+    taxbitLines[0],
+    "Date and Time,Transaction Type,Sent Quantity,Sent Currency,Sending Source,Received Quantity,Received Currency,Receiving Destination,Fee,Fee Currency,Exchange Transaction ID,Blockchain Transaction Hash"
+  );
+  assert.equal(taxbitLines.length, 4);
+  assert.ok(taxbitCsv.includes("2026-03-20T18:30:00Z,Income,,,,12.50,USDC,Polymarket,,,,0xr1"));
+  assert.ok(taxbitCsv.includes("2026-03-20T18:30:00Z,Expense,120.50,USDC,Polymarket,,,,,,,0xl2"));
+  assert.ok(taxbitCsv.includes("2026-03-15T14:05:09Z,Trade,40.00,USDC,Polymarket,75.00,USDC,Polymarket,,,,0xw2"));
+
+  const transferInCsv = buildTaxBitCsv([
+    { koinlyDate: "2026-04-01 09:00:00", kind: "SELL", proceedsUsdc: 25, costBasisUsdc: 0, txHash: "0xb1", title: "No Basis", outcome: "Yes" },
+  ]);
+  assert.ok(transferInCsv.includes("2026-04-01T09:00:00Z,Transfer In,,,,25.00,USDC,Polymarket,,,,0xb1"));
+
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("Network call forbidden in /api/tax-sample");
+  };
+  try {
+    const rTb = await handleApiRequest({
+      pathname: "/api/tax-sample",
+      searchParams: new URLSearchParams("format=taxbit"),
+      method: "GET",
+    });
+    assert.equal(rTb.status, 200);
+    assert.equal(rTb.headers["Content-Disposition"], 'attachment; filename="polylens-sample-taxbit.csv"');
+    const sampleLines = rTb.body.trim().split("\n");
+    assert.equal(
+      sampleLines[0],
+      "Date and Time,Transaction Type,Sent Quantity,Sent Currency,Sending Source,Received Quantity,Received Currency,Receiving Destination,Fee,Fee Currency,Exchange Transaction ID,Blockchain Transaction Hash"
+    );
+    assert.equal(sampleLines.length, 5);
+    assert.ok(rTb.body.includes(",Expense,120.50,USDC,Polymarket,,,,,,,"));
+    assert.ok(rTb.body.includes(",Income,,,,12.50,USDC,Polymarket,,,,"));
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+
+  const taxExportHtml = fs.readFileSync(path.join(process.cwd(), "public/tax-export.html"), "utf8");
+  const taxExportJs = fs.readFileSync(path.join(process.cwd(), "public/tax-export.js"), "utf8");
+  assert.ok(taxExportHtml.includes("/api/tax-sample?format=taxbit"));
+  assert.ok(taxExportHtml.includes("tax-download-taxbit-btn"));
+  assert.ok(taxExportJs.includes("taxbitCsv"));
+  assert.ok(taxExportJs.includes("tax-download-taxbit-btn"));
 });

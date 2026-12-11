@@ -382,7 +382,7 @@ export function buildWellKnownX402Manifest(baseUrl = "https://polylens-zeta.verc
     buildManifestServiceEntry({
       path: "/api/tax-export",
       description:
-        "Full 2026 Polymarket FIFO Koinly, IRS Form 8949, CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator, Awaken, TurboTax TXF, Harvest CSV & CPA Summary exports (15 USDC single / 29 USDC up to 5 wallets).",
+        "Full 2026 Polymarket FIFO Koinly, IRS Form 8949, CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator, TaxBit, Awaken, TurboTax TXF, Harvest CSV & CPA Summary exports (15 USDC single / 29 USDC up to 5 wallets).",
       priceUsd: PRICING.taxExportUsdc,
       maxAmountRequired: PRICING.taxExportAtomic.toString(),
       queryParams: getPaidEndpointQueryParams("/api/tax-export"),

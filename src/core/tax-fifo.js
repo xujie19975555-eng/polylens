@@ -908,6 +908,93 @@ export function buildCryptoTaxCalculatorCsv(events) {
   return lines.join("\n");
 }
 
+function toIsoUtcDateTime(koinlyDate) {
+  const m = String(koinlyDate || "").trim().match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})Z?$/);
+  if (!m) return String(koinlyDate || "").trim();
+  return `${m[1]}T${m[2]}Z`;
+}
+
+export function buildTaxBitCsv(events) {
+  // TaxBit Custom CSV: 12-column ISO-8601 UTC format preserving USDC basis/proceeds and $0 losing settlements via Transaction Type=Expense.
+  const headers = [
+    "Date and Time",
+    "Transaction Type",
+    "Sent Quantity",
+    "Sent Currency",
+    "Sending Source",
+    "Received Quantity",
+    "Received Currency",
+    "Receiving Destination",
+    "Fee",
+    "Fee Currency",
+    "Exchange Transaction ID",
+    "Blockchain Transaction Hash",
+  ];
+  const lines = [headers.join(",")];
+  for (const ev of events || []) {
+    const dt = toIsoUtcDateTime(ev?.koinlyDate);
+    if (!dt) continue;
+    const kind = String(ev?.kind || "").toUpperCase();
+    const isIncome = ORDINARY_INCOME_KINDS.has(kind);
+    const proceeds = Number(ev?.proceedsUsdc ?? ev?.realizedPnlUsdc ?? 0);
+    const costBasis = Number(ev?.costBasisUsdc || 0);
+    const txHash = ev?.txHash || "";
+
+    if (isIncome) {
+      if (!Number.isFinite(proceeds) || proceeds < 0.005) continue;
+      lines.push(
+        [dt, "Income", "", "", "", proceeds.toFixed(2), "USDC", "Polymarket", "", "", "", txHash]
+          .map(csvEsc)
+          .join(",")
+      );
+      continue;
+    }
+
+    const hasProceeds = Number.isFinite(proceeds) && proceeds >= 0.005;
+    const hasBasis = Number.isFinite(costBasis) && costBasis >= 0.005;
+    if (!hasProceeds && !hasBasis) continue;
+
+    if (!hasProceeds && hasBasis) {
+      // $0 losing settlement: record cost basis outflow as Expense so full capital loss is preserved.
+      lines.push(
+        [dt, "Expense", costBasis.toFixed(2), "USDC", "Polymarket", "", "", "", "", "", "", txHash]
+          .map(csvEsc)
+          .join(",")
+      );
+      continue;
+    }
+
+    if (hasProceeds && !hasBasis) {
+      lines.push(
+        [dt, "Transfer In", "", "", "", proceeds.toFixed(2), "USDC", "Polymarket", "", "", "", txHash]
+          .map(csvEsc)
+          .join(",")
+      );
+      continue;
+    }
+
+    lines.push(
+      [
+        dt,
+        "Trade",
+        costBasis.toFixed(2),
+        "USDC",
+        "Polymarket",
+        proceeds.toFixed(2),
+        "USDC",
+        "Polymarket",
+        "",
+        "",
+        "",
+        txHash,
+      ]
+        .map(csvEsc)
+        .join(",")
+    );
+  }
+  return lines.join("\n");
+}
+
 function normalizeAddressList(addressOrAddresses, maxWallets = PRICING.maxBundleWallets || 5) {
   const rawList = Array.isArray(addressOrAddresses)
     ? addressOrAddresses
@@ -1059,6 +1146,7 @@ export async function buildFifoTaxReport(addressOrAddresses, { year = "2026", fu
     cointrackerCsv: buildCoinTrackerCsv(ledger.events),
     zenledgerCsv: buildZenLedgerCsv(ledger.events),
     cryptotaxcalculatorCsv: buildCryptoTaxCalculatorCsv(ledger.events),
+    taxbitCsv: buildTaxBitCsv(ledger.events),
     awakenCsv: buildAwakenCsv(ledger.events),
     txfExport: buildTurboTaxTxf(ledger.events),
   };

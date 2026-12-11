@@ -25,6 +25,7 @@ import {
   buildFifoTaxReport,
   buildForm8949Csv,
   buildKoinlyCsv,
+  buildTaxBitCsv,
   buildTurboTaxTxf,
   buildZenLedgerCsv,
   computeFifoTaxLedger,
@@ -217,6 +218,7 @@ function buildTaxSampleCsv(format) {
   if (format === "cointracker") return buildCoinTrackerCsv(ledger.events);
   if (format === "zenledger") return buildZenLedgerCsv(ledger.events);
   if (format === "cryptotaxcalculator") return buildCryptoTaxCalculatorCsv(ledger.events);
+  if (format === "taxbit") return buildTaxBitCsv(ledger.events);
   if (format === "awaken") return buildAwakenCsv(ledger.events);
   if (format === "txf") return buildTurboTaxTxf(ledger.events);
   return buildKoinlyCsv(ledger.events);
@@ -523,16 +525,16 @@ export async function handleApiRequest({
             description: "Free /v2/activity FIFO taxable event count & direction preview (1–5 comma-separated wallets)",
           },
           {
-            path: "/api/tax-sample?format=koinly|form8949|coinledger|cointracker|zenledger|cryptotaxcalculator|awaken|txf",
+            path: "/api/tax-sample?format=koinly|form8949|coinledger|cointracker|zenledger|cryptotaxcalculator|taxbit|awaken|txf",
             priceUsdc: 0,
-            description: "Free deterministic 4-row sample (Koinly, IRS Form 8949, CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator, Awaken CSV, or TurboTax TXF)",
+            description: "Free deterministic 4-row sample (Koinly, IRS Form 8949, CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator, TaxBit, Awaken CSV, or TurboTax TXF)",
           },
           {
             path: "/api/tax-export?address=0x...&year=2026&tx=0x...",
             priceUsdc: PRICING.taxExportUsdc,
             bundlePriceUsdc: PRICING.taxBundleUsdc,
             maxBundleWallets: PRICING.maxBundleWallets,
-            description: `Full 2026 Polymarket FIFO Koinly, IRS Form 8949, CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator, Awaken, TurboTax TXF, Harvest Scanner & CPA Summary exports (${PRICING.taxExportUsdc} USDC single / ${PRICING.taxBundleUsdc} USDC up to 5 wallets, replay-protected)`,
+            description: `Full 2026 Polymarket FIFO Koinly, IRS Form 8949, CoinLedger, CoinTracker, ZenLedger, CryptoTaxCalculator, TaxBit, Awaken, TurboTax TXF, Harvest Scanner & CPA Summary exports (${PRICING.taxExportUsdc} USDC single / ${PRICING.taxBundleUsdc} USDC up to 5 wallets, replay-protected)`,
           },
           {
             path: "/api/hl-tax-preview?address=0x...&year=2026",
@@ -644,7 +646,7 @@ export async function handleApiRequest({
 
     if (pathname === "/api/tax-sample") {
       const rawFormat = String(searchParams.get("format") || "koinly").trim().toLowerCase();
-      const format = ["form8949", "coinledger", "cointracker", "zenledger", "cryptotaxcalculator", "awaken", "txf"].includes(rawFormat) ? rawFormat : "koinly";
+      const format = ["form8949", "coinledger", "cointracker", "zenledger", "cryptotaxcalculator", "taxbit", "awaken", "txf"].includes(rawFormat) ? rawFormat : "koinly";
       const payload = buildTaxSampleCsv(format);
       const isTxf = format === "txf";
       return {
