@@ -1,5 +1,17 @@
 # PolyLens Changelog
 
+## 2026-12-11 — v3.7.2 TaxBit Custom CSV Export & Sample Endpoint
+- **TaxBit CSV Engine (`src/core/tax-fifo.js`, `src/core/handlers.js`, `src/core/x402-data.js`):**
+  - Exported `buildTaxBitCsv(events)` emitting TaxBit's 12-column Custom CSV (`Date and Time,Transaction Type,Sent Quantity,Sent Currency,Sending Source,Received Quantity,Received Currency,Receiving Destination,Fee,Fee Currency,Exchange Transaction ID,Blockchain Transaction Hash`) with ISO-8601 UTC timestamps (`YYYY-MM-DDTHH:MM:SSZ`), `Income` for ordinary rewards/rebates, `Expense` preserving `$0` losing redemptions, `Transfer In` fallback for missing basis, and `Trade` for normal disposals.
+  - Exposed `taxbitCsv` in `buildFifoTaxReport(..., { full: true })` and `/api/tax-export`, added zero-network `GET /api/tax-sample?format=taxbit` (`polylens-sample-taxbit.csv`), and updated `/api/health` and `x402-data.js` manifest descriptions.
+- **Tax Export UI, Ops & Tests (`public/tax-export.html`, `public/tax-export.js`, `tests/v3-security-tax.test.mjs`):**
+  - Added `Sample TaxBit CSV` link and unlocked `#tax-download-taxbit-btn` (`polylens-taxbit-<year>-<suffix>.csv`), plus offline unit tests covering ISO UTC timestamps, `Income`/`Expense`/`Transfer In`/`Trade` rows, `/api/tax-sample?format=taxbit`, `/api/tax-export`, and UI wiring (`73/73` tests passing).
+  - Restored `com.polylens.tgbot` LaunchAgent (`pid=8563`) after host restart.
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-11.md`, `ops/drafts/2026-12-11.md`):**
+  - Shipped commit `1672f64` to `origin main`, verified `verify-live.mjs --expect-head` (`23/23` passed) and live `GET /api/tax-sample?format=taxbit` (`200`).
+  - Marked `taxbit-csv-export` as `done` and added `polymarket-proxy-wallet-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-10 — v3.7.1 Polymarket FIFO vs. LIFO Cost-Basis SEO Guide
 - **New SEO Guide (`public/polymarket-fifo-vs-lifo-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/polymarket-fifo-vs-lifo-tax` comparing IRS default FIFO vs. Specific Identification / LIFO / HIFO record-keeping for Polymarket ERC-1155 outcome tokens (`26 CFR § 1.1012-1(j)` / Rev. Proc. 2024-28), including a worked December 31 partial-exit timing comparison table, multi-lot `Various` acquiredDate handling, `$0.00` losing redemption preservation, and `FAQPage` JSON-LD schema.
