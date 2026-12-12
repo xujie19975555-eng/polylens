@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polymarket CoinTracker CSV Tax Guide (2026): 8-Column Mapping &amp; Tag=lost Fix — PolyLens</title>
+  <meta name="description" content="Download a ready-to-import 8-column CoinTracker Transaction History CSV for 2026 Polymarket trades, with MM/DD/YYYY HH:MM:SS UTC dates and Tag=lost $0 redemption write-offs." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/polymarket-cointracker-tax" />
+  <meta property="og:title" content="Polymarket CoinTracker CSV Tax Guide (2026): 8-Column Mapping &amp; Tag=lost Fix" />
+  <meta property="og:description" content="Fix CoinTracker missing cost basis and dropped $0 Polymarket losing settlements with a pre-reconciled 8-column FIFO Transaction History CSV." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What CSV format does CoinTracker require for Polymarket trades?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "CoinTracker's Transaction History CSV uses an 8-column header: Date, Received Quantity, Received Currency, Sent Quantity, Sent Currency, Fee Amount, Fee Currency, and Tag, with UTC timestamps formatted as MM/DD/YYYY HH:MM:SS."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are $0 losing Polymarket redemptions imported into CoinTracker?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When an outcome share settles at $0.00 on-chain, leaving Received Quantity blank and setting Sent Quantity to your FIFO USDC cost basis with Tag=lost ensures CoinTracker records the deductible capital loss instead of silently dropping the disposal."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why shouldn't I sync my Polymarket Polygon wallet directly into CoinTracker?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Polymarket trades run through Gnosis Safe or Magic proxy contracts using ERC-1155 Conditional Token Framework shares that lack public CoinTracker price feeds, causing missing purchase history warnings, zero-basis deposits, and unrecorded losing redemptions."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are Polymarket liquidity rewards tagged in the CoinTracker CSV?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ordinary Polymarket liquidity rewards and fee rebates are separated from capital disposals and exported with Received Quantity in USDC, empty Sent columns, and Tag=payment so CoinTracker classifies them cleanly."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">COINTRACKER CSV GUIDE</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/polymarket-tax-csv-koinly" class="nav-btn" style="text-decoration:none;">Koinly Guide</a>
+        <a href="/polymarket-form-8949-tax" class="nav-btn" style="text-decoration:none;">Form 8949 Guide</a>
+        <a href="/tax-export" class="nav-btn active" style="text-decoration:none;">2026 Tax CSV (15 USDC)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">CoinTracker 8-Column CSV · UTC Dates · Tag=lost $0 Write-Offs</div>
+        <h1>Importing <span class="gradient-text">Polymarket</span> History Into CoinTracker (2026 FIFO CSV)</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Raw Polygon wallet syncs in CoinTracker break on Polymarket ERC-1155 conditional tokens—turning winning redemptions into zero-basis deposits and dropping <code>$0.00</code> expired losses. PolyLens exports CoinTracker's exact 8-column Transaction History CSV with chronological FIFO USDC cost basis and <code>Tag=lost</code> loss preservation.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Generate CoinTracker CSV Free Preview →</a>
+          <a href="/api/tax-sample?format=cointracker" download="polylens-sample-cointracker.csv" class="btn-secondary" style="text-decoration:none;">Download Sample CoinTracker CSV</a>
+          <a href="/polymarket-form-8949-tax" class="btn-ghost" style="text-decoration:none;">IRS Form 8949 Guide</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. CoinTracker 8-Column Transaction History CSV Mapping</h2>
+        <p>
+          CoinTracker expects a strict 8-column header and <code>MM/DD/YYYY HH:MM:SS</code> timestamps in UTC. PolyLens converts every Polymarket <code>SELL</code>, <code>REDEEM</code>, <code>MERGE</code>, and <code>REWARD</code> from <code>/v2/activity</code> into USD-denominated <code>USDC</code> lots before writing each row:
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Column</th>
+              <th>Format / Value</th>
+              <th>How PolyLens Maps Polymarket Activity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Date</code></td>
+              <td><code>MM/DD/YYYY HH:MM:SS</code> (UTC)</td>
+              <td>UTC timestamp of the disposal, redemption, or reward settlement.</td>
+            </tr>
+            <tr>
+              <td><code>Received Quantity</code> &amp; <code>Currency</code></td>
+              <td>Numeric USDC (or blank)</td>
+              <td>Realized <code>USDC</code> proceeds on winning/sold positions; blank on <code>$0.00</code> losing settlements.</td>
+            </tr>
+            <tr>
+              <td><code>Sent Quantity</code> &amp; <code>Currency</code></td>
+              <td>Numeric USDC (or blank)</td>
+              <td>Matched FIFO <code>USDC</code> cost basis from prior <code>BUY</code> lots; blank on rewards.</td>
+            </tr>
+            <tr>
+              <td><code>Fee Amount</code> &amp; <code>Fee Currency</code></td>
+              <td>Optional numeric / blank</td>
+              <td>Net proceeds &amp; basis already reconcile Polymarket CLOB fills cleanly without double-counting.</td>
+            </tr>
+            <tr>
+              <td><code>Tag</code></td>
+              <td><code>lost</code>, <code>payment</code>, or blank</td>
+              <td><code>lost</code> for <code>$0.00</code> expired losing redemptions; <code>payment</code> for ordinary rewards; blank for normal trades.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Why <code>Tag=lost</code> Matters for $0 Polymarket Redemptions</h2>
+        <p>
+          When a Polymarket outcome share expires worthless and settles via a <code>$0.00</code> CTF <code>REDEEM</code>, a naive trade row with <code>Received Quantity = 0</code> is either rejected by CSV parsers or ignored in capital-loss totals. PolyLens closes the open FIFO lot explicitly with <code>Tag=lost</code> so your deductible loss is preserved:
+        </p>
+        <div class="code-sample">Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,Fee Currency,Tag
+03/15/2026 14:22:10,185.00,USDC,100.00,USDC,,,,
+04/02/2026 09:05:00,,,120.00,USDC,,,,lost
+04/18/2026 12:00:00,15.50,USDC,,,,,,payment</div>
+        <ul>
+          <li><strong>Row 1 (Winning Exit / Redeem):</strong> Sent <code>100.00 USDC</code> cost basis, received <code>185.00 USDC</code> proceeds (<code>+$85.00</code> capital gain).</li>
+          <li><strong>Row 2 (Losing $0 Redeem):</strong> Received left blank, sent <code>120.00 USDC</code> cost basis with <code>Tag=lost</code> (<code>-$120.00</code> capital loss preserved).</li>
+          <li><strong>Row 3 (Liquidity Reward):</strong> Received <code>15.50 USDC</code> with <code>Tag=payment</code> so ordinary rewards stay separated from capital disposals.</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Step-by-Step Import Into CoinTracker</h2>
+        <ol>
+          <li>Run a free <a href="/tax-export">Polymarket 2026 FIFO Tax Preview</a> with 1–5 proxy/EOA wallet addresses (no signup required).</li>
+          <li>Inspect the free <a href="/api/tax-sample?format=cointracker" download="polylens-sample-cointracker.csv">Sample CoinTracker CSV</a> or unlock your full 2026 bundle (<strong>15 USDC</strong> single wallet / <strong>29 USDC</strong> up to 5 wallets on Base or Polygon).</li>
+          <li>Click <strong>CoinTracker CSV</strong> to download <code>polylens-cointracker-2026-....csv</code>.</li>
+          <li>In CoinTracker, go to <strong>Wallets → Add Wallet → Import CSV (Transaction History)</strong>, upload the file, and leave raw Polygon Polymarket proxy auto-sync disabled so lots are not double-counted.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens generates informational FIFO transaction logs from public Polymarket <code>/v2/activity</code> data and does not provide tax, legal, or CPA advice.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Scan Your Wallet Free →</a>
+          <a href="/api/tax-sample?format=cointracker" download="polylens-sample-cointracker.csv" class="btn-secondary" style="text-decoration:none;">Sample CoinTracker CSV</a>
+          <a href="/polymarket-coinledger-awaken-tax" class="btn-ghost" style="text-decoration:none;">CoinLedger &amp; Awaken Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Polymarket Tax Guides">
+      <a href="/tax-export">2026 Tax CSV Export</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/kalshi-vs-polymarket-tax">Kalshi vs. Polymarket Tax</a>
+      <a href="/polymarket-tax-loss-harvesting">Tax-Loss Harvesting</a>
+      <a href="/polymarket-wash-sale-tax">Wash-Sale Tax Rules</a>
+      <a href="/polymarket-1099-da-faq">Form 1099-DA FAQ</a>
+      <a href="/polymarket-koinly-missing-purchase-history">Koinly Missing Basis Fix</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-cointracker-tax">CoinTracker CSV Guide</a>
+      <a href="/polymarket-merge-split-tax">SPLIT &amp; MERGE Tax</a>
+      <a href="/polymarket-fifo-vs-lifo-tax">FIFO vs. LIFO Tax</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Polymarket CoinTracker CSV Guide · Informational FIFO ledger only (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>
