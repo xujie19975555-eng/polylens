@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-12 — v3.7.3 Polymarket CoinTracker CSV SEO Guide & Cluster Cross-Links
+- **New SEO Guide (`public/polymarket-cointracker-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/polymarket-cointracker-tax` explaining CoinTracker's 8-column Transaction History CSV mapping (`Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,Fee Currency,Tag`), `MM/DD/YYYY HH:MM:SS` UTC timestamps, `Tag=lost` `$0.00` losing CTF redemption write-offs, `Tag=payment` liquidity reward separation, sample CSV download (`/api/tax-sample?format=cointracker`), `/tax-export` CTA, and `FAQPage` JSON-LD schema.
+  - Wired `/polymarket-cointracker-tax` into unified `nav.footer-links` across `/tax-export` and all 12 existing tax SEO guides, plus `GET /polymarket-cointracker-tax` in `scripts/verify-live.mjs`.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Expanded SEO cluster footer cross-link coverage to all 13 cluster pages, updated `verify-live.mjs` spec count assertions (`24` specs), and added dedicated route/sitemap/llms/`FAQPage` JSON-LD validation for `public/polymarket-cointracker-tax.html` (`74/74` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-12.md`, `ops/drafts/2026-12-12.md`):**
+  - Shipped commit `0f225aa` to `origin main`, verified `verify-live.mjs --expect-head` (`24/24` passed, including `GET /polymarket-cointracker-tax` `200`, `256ms`).
+  - Marked `polymarket-cointracker-tax-seo` as `done` and added `polymarket-liquidity-rewards-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-11 — v3.7.2 TaxBit Custom CSV Export & Sample Endpoint
 - **TaxBit CSV Engine (`src/core/tax-fifo.js`, `src/core/handlers.js`, `src/core/x402-data.js`):**
   - Exported `buildTaxBitCsv(events)` emitting TaxBit's 12-column Custom CSV (`Date and Time,Transaction Type,Sent Quantity,Sent Currency,Sending Source,Received Quantity,Received Currency,Receiving Destination,Fee,Fee Currency,Exchange Transaction ID,Blockchain Transaction Hash`) with ISO-8601 UTC timestamps (`YYYY-MM-DDTHH:MM:SSZ`), `Income` for ordinary rewards/rebates, `Expense` preserving `$0` losing redemptions, `Transfer In` fallback for missing basis, and `Trade` for normal disposals.
