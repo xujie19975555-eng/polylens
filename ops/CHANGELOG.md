@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-13 — v3.7.4 Hyperliquid Perps Tax SEO Guide & Live Verification
+- **New SEO Guide (`public/hyperliquid-perps-tax.html`, `public/hyperliquid-tax-export.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-perps-tax` explaining Hyperliquid 2026 perpetuals realized PnL (`userFillsByTime` closing fills minus USDC fees), hourly `userFunding` mapping across Awaken (`close_position` / `funding_payment`), Koinly (`realized gain` / `reward` / `cost`), CoinLedger (`Income` / `Investment Loss`), and IRS Form 8949 / TurboTax V042 TXF (`N711` Short-Term), plus pre-Dec 31 `clearinghouseState` loss-harvesting, `/api/hl-tax-sample` links, `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Added `/hyperliquid-perps-tax` link to `public/hyperliquid-tax-export.html` footer and added `GET /hyperliquid-perps-tax` to `scripts/verify-live.mjs`.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Updated `verify-live.mjs` spec count assertions (`25` specs) and added route, sitemap, `llms.txt`, `/hyperliquid-tax-export` cross-link, and `FAQPage` JSON-LD validation for `public/hyperliquid-perps-tax.html` (`75/75` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-13.md`, `ops/drafts/2026-12-13.md`):**
+  - Shipped commit `f7e5db9` to `origin main`, verified `verify-live.mjs --expect-head` (`25/25` passed, including `GET /hyperliquid-perps-tax` `200`, `252ms`).
+  - Marked `hyperliquid-perps-tax-seo` as `done` and added `hyperliquid-funding-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned 1 search error (`r/Polymarket`, stopped without retry) and 3 opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-12 — v3.7.3 Polymarket CoinTracker CSV SEO Guide & Cluster Cross-Links
 - **New SEO Guide (`public/polymarket-cointracker-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/polymarket-cointracker-tax` explaining CoinTracker's 8-column Transaction History CSV mapping (`Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,Fee Currency,Tag`), `MM/DD/YYYY HH:MM:SS` UTC timestamps, `Tag=lost` `$0.00` losing CTF redemption write-offs, `Tag=payment` liquidity reward separation, sample CSV download (`/api/tax-sample?format=cointracker`), `/tax-export` CTA, and `FAQPage` JSON-LD schema.
