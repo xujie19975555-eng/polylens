@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-12",
+  "updatedAt": "2026-12-13",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -480,7 +480,7 @@
       "id": "hyperliquid-perps-tax-seo",
       "title": "Publish /hyperliquid-perps-tax SEO guide for 2026 perps PnL, funding, and fee exports",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "seo",
       "ownerFiles": [
         "public/hyperliquid-perps-tax.html",
@@ -571,6 +571,22 @@
       ],
       "acceptanceCriteria": "Serve /polymarket-liquidity-rewards-tax explaining why Polymarket USDC liquidity rewards and maker rebates are separated as ordinary income instead of Form 8949 capital gains, wired into unified footer, sitemap.xml, and llms.txt.",
       "revenueHypothesis": "Captures active Polymarket market-makers and reward earners searching how to classify weekly USDC payouts on US tax returns."
+    },
+    {
+      "id": "hyperliquid-funding-tax-seo",
+      "title": "Publish /hyperliquid-funding-tax SEO guide on hourly USDC funding vs perpetual trading PnL",
+      "priority": "P2",
+      "status": "ready",
+      "category": "seo",
+      "ownerFiles": [
+        "public/hyperliquid-funding-tax.html",
+        "public/sitemap.xml",
+        "public/llms.txt",
+        "index.js",
+        "vercel.json"
+      ],
+      "acceptanceCriteria": "Serve /hyperliquid-funding-tax explaining Hyperliquid hourly userFunding settlements (positive rewards vs negative funding paid) across Awaken funding_payment, Koinly reward/cost, and CoinLedger exports with CTA to /hyperliquid-tax-export, indexed in sitemap.xml and llms.txt.",
+      "revenueHypothesis": "Captures high-intent Hyperliquid funding-rate arbitrage and active perp traders searching how to report thousands of hourly funding rows."
     },
     {
       "id": "custom-domain-dns-setup",

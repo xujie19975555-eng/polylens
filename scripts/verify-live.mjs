@@ -122,6 +122,11 @@ export function buildVerifySpecs(baseUrl = DEFAULT_BASE_URL, { expectedCommitSha
       validate: (res) => assertStatus(res, 200, "GET /hyperliquid-tax-export"),
     },
     {
+      name: "GET /hyperliquid-perps-tax",
+      url: `${clean}/hyperliquid-perps-tax`,
+      validate: (res) => assertStatus(res, 200, "GET /hyperliquid-perps-tax"),
+    },
+    {
       name: "GET /x402-data",
       url: `${clean}/x402-data`,
       validate: (res) => assertStatus(res, 200, "GET /x402-data"),

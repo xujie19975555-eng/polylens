@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid Perps Tax Guide (2026): Realized PnL, Hourly Funding, Fees &amp; CSV Exports — PolyLens</title>
+  <meta name="description" content="Complete 2026 Hyperliquid perpetuals tax guide: export userFillsByTime closing PnL, net USDC trading fees, and hourly userFunding payments into Koinly, Awaken Tax, CoinLedger, IRS Form 8949, and TurboTax TXF." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/hyperliquid-perps-tax" />
+  <meta property="og:title" content="Hyperliquid Perps Tax Guide (2026): PnL, Funding, Fees &amp; CSV Exports" />
+  <meta property="og:description" content="Reconcile Hyperliquid L1 perpetual closes, USDC taker/maker fees, and hourly funding payments into Koinly, Awaken, CoinLedger, Form 8949, and TurboTax TXF with zero API keys." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How are Hyperliquid perpetuals realized PnL and trading fees calculated for 2026 taxes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PolyLens pulls public Hyperliquid L1 fills via userFillsByTime, isolates closing fills with non-zero closedPnl, and subtracts USDC taker/maker fees so each PERP_CLOSE event reports net realized PnL. On IRS Form 8949 and TurboTax V042 TXF (code N711 Short-Term), net profits map to Proceeds = netPnl and Basis = $0.00, while net losses map to Proceeds = $0.00 and Cost Basis = |netPnl|."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How should hourly Hyperliquid funding payments be reported across Koinly, Awaken, and CoinLedger?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Hourly userFunding settlements are itemized separately from trade closes. In Awaken Tax CSV they use Tag=funding_payment; in Koinly CSV positive funding uses Label=reward and negative funding uses Label=cost; and in CoinLedger CSV positive funding maps to Type=Income while funding paid maps to Type=Investment Loss."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I need to connect Hyperliquid API keys or sign in to export my 2026 tax CSVs?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Hyperliquid L1 fills, hourly funding history, and open clearinghouseState positions are publicly readable by wallet address. You can preview your full 2026 trading PnL, funding net, fees burned, and underwater open positions free at /hyperliquid-tax-export without an API secret or account."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I combine multiple Hyperliquid wallets and scan for pre-Dec 31 tax-loss harvesting?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. PolyLens supports merging up to 5 Hyperliquid wallet addresses into one consolidated export (15 USDC single wallet / 29 USDC for 2 to 5 wallets) and automatically scans open clearinghouseState perpetuals for unrealized losses you can realize before December 31."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">HYPERLIQUID PERPS TAX</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn active" style="text-decoration:none;">HL Tax CSV (15 USDC)</a>
+        <a href="/x402-data" class="nav-btn" style="text-decoration:none; color: var(--accent-2); font-weight:700;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Hyperliquid L1 · Realized Close PnL · Hourly Funding · Fee Deductions</div>
+        <h1>2026 <span class="gradient-text">Hyperliquid</span> Perpetuals Tax Guide (PnL, Funding &amp; CSVs)</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          High-frequency perpetuals traders on Hyperliquid face thousands of fills, hourly USDC funding flows, and per-fill taker/maker fees. PolyLens reconstructs <code>userFillsByTime</code> closes and <code>userFunding</code> directly from public Hyperliquid L1 data into <strong>Koinly, Awaken, CoinLedger, IRS Form 8949, and TurboTax TXF</strong>—with zero API keys.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Scan Hyperliquid 2026 Taxes Free →</a>
+          <a href="/api/hl-tax-sample?format=awaken" download="polylens-hl-sample-awaken.csv" class="btn-secondary" style="text-decoration:none;">Sample Awaken CSV</a>
+          <a href="/api/hl-tax-sample?format=koinly" download="polylens-hl-sample-koinly.csv" class="btn-secondary" style="text-decoration:none;">Sample Koinly CSV</a>
+          <a href="/api/hl-tax-sample?format=form8949" download="polylens-hl-sample-form8949.csv" class="btn-ghost" style="text-decoration:none;">Sample Form 8949 CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. How Realized Perps PnL &amp; USDC Fees Are Reconciled</h2>
+        <p>
+          Unlike spot swaps where every fill creates a new token lot, Hyperliquid perpetuals settle realized gains and losses in <code>USDC</code> when a position decreases or closes. PolyLens filters <code>userFillsByTime</code> for closing fills with non-zero <code>closedPnl</code> and deducts USDC fees directly at the event level:
+        </p>
+        <ul>
+          <li><strong>Net Realized PnL:</strong> <code>netPnlUsdc = closedPnl - feeUsdc</code> (for USDC-denominated fees), ensuring taker/maker trading fees reduce taxable gains or increase deductible losses.</li>
+          <li><strong>IRS Form 8949 &amp; TurboTax TXF (Short-Term <code>N711</code>):</strong> Profitable closes map to <code>Proceeds = netPnlUsdc</code> and <code>Cost Basis = $0.00</code>; losing closes map to <code>Proceeds = $0.00</code> and <code>Cost Basis = |netPnlUsdc|</code>, matching derivative cash-settlement reporting.</li>
+          <li><strong>Koinly &amp; Awaken Compatibility:</strong> Signed net PnL is preserved in Koinly's <code>realized gain</code> label and Awaken's official <code>close_position</code> perpetuals schema.</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Hourly Funding Payments &amp; Multi-Platform CSV Mapping</h2>
+        <p>
+          Hyperliquid settles perpetual funding hourly via <code>userFunding</code>. Mixing funding cashflows into open/close order volume corrupts position sizing, so PolyLens exports funding payments as distinct events formatted for each tax platform:
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Export Format</th>
+              <th>Closing Perp Fill Mapping</th>
+              <th>Hourly Funding Mapping</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Awaken Tax CSV</strong></td>
+              <td><code>Tag=close_position</code> with signed <code>P&amp;L</code> &amp; <code>Fee</code></td>
+              <td><code>Tag=funding_payment</code> in <code>USDC</code></td>
+            </tr>
+            <tr>
+              <td><strong>Koinly CSV</strong></td>
+              <td><code>Label=realized gain</code> with signed net <code>USDC</code> amount</td>
+              <td><code>Label=reward</code> (positive) or <code>Label=cost</code> (negative)</td>
+            </tr>
+            <tr>
+              <td><strong>CoinLedger CSV</strong></td>
+              <td><code>Type=Income</code> (net gain) / <code>Type=Investment Loss</code> (net loss)</td>
+              <td><code>Type=Income</code> (received) / <code>Type=Investment Loss</code> (paid)</td>
+            </tr>
+            <tr>
+              <td><strong>IRS Form 8949 &amp; TurboTax TXF</strong></td>
+              <td>Short-Term (<code>N711</code>) derivative proceeds vs. cost basis rows</td>
+              <td>Summarized in <code>Accountant CSV</code> &amp; <code>CPA Summary TXT</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Sample <strong>Koinly</strong> and <strong>Awaken</strong> rows generated directly by <code>/api/hl-tax-sample</code>:</p>
+        <div class="code-sample">Koinly Date,Amount,Currency,Label,Description,TxHash
+2026-04-06 00:00:00 UTC,-14.35,USDC,cost,BTC-PERP Hourly Funding (-14.3500 USDC),0x4444dddd...
+2026-04-05 20:10:00 UTC,160.65,USDC,realized gain,SOL-PERP Close Short (20.0000 @ 215),0x3333cccc...
+2026-03-18 09:45:00 UTC,-190.20,USDC,realized gain,ETH-PERP Close Long (4.0000 @ 3120),0x2222bbbb...
+2026-02-10 14:20:00 UTC,412.40,USDC,realized gain,BTC-PERP Close Short (0.2500 @ 98500),0x1111aaaa...</div>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Pre-Dec 31 Perp Loss Harvesting &amp; Multi-Wallet Bundles</h2>
+        <p>
+          Before year-end close, unrealized perpetual losses in open positions do not offset realized 2026 gains unless you close or reduce those positions before <strong>December 31 (UTC)</strong>. PolyLens inspects live <code>clearinghouseState</code> positions alongside your closed fills:
+        </p>
+        <ol>
+          <li>Open <a href="/hyperliquid-tax-export">/hyperliquid-tax-export</a> and enter 1 wallet—or up to <strong>5 comma-separated wallets</strong> (e.g., main account + subaccount/vault addresses).</li>
+          <li>Review your free 2026 summary: closing fills count, net trading PnL after fees, net hourly funding, and the <strong>Pre-Dec 31 Perp Loss-Harvest Scanner</strong> listing underwater open positions.</li>
+          <li>Inspect deterministic samples (<a href="/api/hl-tax-sample?format=koinly">Koinly</a>, <a href="/api/hl-tax-sample?format=awaken">Awaken</a>, <a href="/api/hl-tax-sample?format=coinledger">CoinLedger</a>, <a href="/api/hl-tax-sample?format=form8949">Form 8949</a>, <a href="/api/hl-tax-sample?format=txf">TurboTax TXF</a>) free before paying.</li>
+          <li>Unlock all 7 full exports + CPA Summary TXT for a flat <strong>15 USDC</strong> (single wallet) or <strong>29 USDC</strong> (2–5 wallet bundle) on Base or Polygon—no SaaS tier limits on fill volume.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens prepares informational transaction ledgers from public Hyperliquid L1 endpoints and does not provide tax, legal, or CPA advice. Consult a qualified tax advisor regarding perpetual futures classification and Section 1256 / Form 8949 elections.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Preview Hyperliquid 2026 Taxes Free →</a>
+          <a href="/tax-export" class="btn-secondary" style="text-decoration:none;">Polymarket 2026 Tax CSV</a>
+          <a href="/polymarket-tax-loss-harvesting" class="btn-ghost" style="text-decoration:none;">Tax-Loss Harvesting Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Hyperliquid and PolyLens Tax Guides">
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+      <a href="/hyperliquid-perps-tax">Hyperliquid Perps Tax Guide</a>
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-tax-loss-harvesting">Tax-Loss Harvesting</a>
+      <a href="/x402-data">x402 Data APIs</a>
+      <a href="/">Wallet Audit</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Hyperliquid Perps Tax Guide · Informational perp &amp; funding ledger (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>

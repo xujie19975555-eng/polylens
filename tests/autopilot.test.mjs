@@ -278,8 +278,8 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
 
   const passSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: okFetch });
   assert.equal(passSummary.ok, true);
-  assert.equal(passSummary.passed, 24);
-  assert.equal(passSummary.total, 24);
+  assert.equal(passSummary.passed, 25);
+  assert.equal(passSummary.total, 25);
 
   const badFetch = async (url) => {
     if (url.includes("/api/metrics")) return new Response(JSON.stringify({ backend: "unconfigured" }), { status: 200 });
@@ -287,7 +287,7 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
   };
   const failSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: badFetch });
   assert.equal(failSummary.ok, false);
-  assert.equal(failSummary.passed, 23);
+  assert.equal(failSummary.passed, 24);
 });
 
 test("buildXDrafts enforces <=255 char main tweet and includes tax-export + wallet URLs in reply", () => {
@@ -713,7 +713,7 @@ test("waitForCommitSha and runVerifyChecks handle stale SHA retries and timeout 
     sleepImpl: async () => {},
   });
   assert.equal(okRes.ok, true);
-  assert.equal(okRes.passed, 24);
+  assert.equal(okRes.passed, 25);
   assert.equal(healthCalls, 3);
 
   const staleFetch = async () =>
@@ -880,4 +880,30 @@ test("polymarket-cointracker-tax SEO page is wired into routes, sitemap, llms, a
   assert.ok(vercelJson.rewrites.some((r) => r.source === "/polymarket-cointracker-tax" && r.destination === "/polymarket-cointracker-tax.html"));
   assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/polymarket-cointracker-tax"));
   assert.ok(llms.includes("https://polylens-zeta.vercel.app/polymarket-cointracker-tax"));
+});
+
+test("hyperliquid-perps-tax SEO page is wired into routes, sitemap, llms, and valid FAQ JSON-LD", () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, "public", "hyperliquid-perps-tax.html"), "utf8");
+  const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ld, "Missing JSON-LD script in hyperliquid-perps-tax.html");
+  const schema = JSON.parse(ld[1]);
+  assert.equal(schema["@type"], "FAQPage");
+  assert.ok(Array.isArray(schema.mainEntity) && schema.mainEntity.length >= 4);
+  assert.ok(html.includes("userFillsByTime") && html.includes("userFunding"));
+  assert.ok(html.includes("/hyperliquid-tax-export"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=awaken"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=koinly"));
+
+  const hlToolHtml = fs.readFileSync(path.join(ROOT_DIR, "public", "hyperliquid-tax-export.html"), "utf8");
+  assert.ok(hlToolHtml.includes("/hyperliquid-perps-tax"));
+
+  const indexJs = fs.readFileSync(path.join(ROOT_DIR, "index.js"), "utf8");
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "vercel.json"), "utf8"));
+  const sitemap = fs.readFileSync(path.join(ROOT_DIR, "public", "sitemap.xml"), "utf8");
+  const llms = fs.readFileSync(path.join(ROOT_DIR, "public", "llms.txt"), "utf8");
+
+  assert.ok(indexJs.includes('"/hyperliquid-perps-tax"'));
+  assert.ok(vercelJson.rewrites.some((r) => r.source === "/hyperliquid-perps-tax" && r.destination === "/hyperliquid-perps-tax.html"));
+  assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/hyperliquid-perps-tax"));
+  assert.ok(llms.includes("https://polylens-zeta.vercel.app/hyperliquid-perps-tax"));
 });
