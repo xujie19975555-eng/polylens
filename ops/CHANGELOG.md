@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-14 — v3.7.5 Polymarket ZenLedger CSV SEO Guide & Cluster Cross-Links
+- **New SEO Guide (`public/polymarket-zenledger-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/polymarket-zenledger-tax` explaining ZenLedger's 10-column Custom CSV mapping (`Timestamp,Type,In Amount,In Currency,Out Amount,Out Currency,Fee Amount,Fee Currency,Exchange,US-Based`), `YYYY-MM-DD HH:MM:SS` UTC timestamps, `Type=Lost` `$0.00` losing CTF redemption write-offs, `Type=Staking Reward` liquidity reward separation, sample CSV download (`/api/tax-sample?format=zenledger`), `/tax-export` CTA, and `FAQPage` JSON-LD schema.
+  - Wired `/polymarket-zenledger-tax` into unified `nav.footer-links` across `/tax-export` and all 13 Polymarket tax SEO guides, plus `GET /polymarket-zenledger-tax` in `scripts/verify-live.mjs`.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Expanded SEO cluster footer cross-link coverage to all 14 cluster pages, updated `verify-live.mjs` spec count assertions (`26` specs), and added dedicated route/sitemap/llms/`FAQPage` JSON-LD validation for `public/polymarket-zenledger-tax.html` (`76/76` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-14.md`, `ops/drafts/2026-12-14.md`):**
+  - Shipped commit `51ff8a7` to `origin main`, verified `verify-live.mjs --expect-head` (`26/26` passed, including `GET /polymarket-zenledger-tax` `200`, `259ms`).
+  - Marked `polymarket-zenledger-tax-seo` as `done` and added `hyperliquid-tax-loss-harvesting-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-13 — v3.7.4 Hyperliquid Perps Tax SEO Guide & Live Verification
 - **New SEO Guide (`public/hyperliquid-perps-tax.html`, `public/hyperliquid-tax-export.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/hyperliquid-perps-tax` explaining Hyperliquid 2026 perpetuals realized PnL (`userFillsByTime` closing fills minus USDC fees), hourly `userFunding` mapping across Awaken (`close_position` / `funding_payment`), Koinly (`realized gain` / `reward` / `cost`), CoinLedger (`Income` / `Investment Loss`), and IRS Form 8949 / TurboTax V042 TXF (`N711` Short-Term), plus pre-Dec 31 `clearinghouseState` loss-harvesting, `/api/hl-tax-sample` links, `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
