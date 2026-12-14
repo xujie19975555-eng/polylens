@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polymarket ZenLedger CSV Tax Guide (2026): 10-Column Custom Mapping &amp; Type=Lost Fix — PolyLens</title>
+  <meta name="description" content="Download a ready-to-import 10-column ZenLedger Custom CSV for 2026 Polymarket trades, with UTC timestamps (YYYY-MM-DD HH:MM:SS) and Type=Lost $0 redemption write-offs." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/polymarket-zenledger-tax" />
+  <meta property="og:title" content="Polymarket ZenLedger CSV Tax Guide (2026): 10-Column Custom Mapping &amp; Type=Lost Fix" />
+  <meta property="og:description" content="Fix ZenLedger missing cost basis and dropped $0 Polymarket losing settlements with a pre-reconciled 10-column FIFO Custom CSV." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What CSV format does ZenLedger require for Polymarket trades?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "ZenLedger's Custom CSV uses a 10-column header: Timestamp, Type, In Amount, In Currency, Out Amount, Out Currency, Fee Amount, Fee Currency, Exchange, and US-Based, with UTC timestamps formatted as YYYY-MM-DD HH:MM:SS."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are $0 losing Polymarket redemptions imported into ZenLedger?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When an outcome share settles at $0.00 on-chain, PolyLens writes a Type=Lost row with blank In columns and Out Amount set to your FIFO USDC cost basis so ZenLedger records the deductible capital loss instead of silently dropping the disposal."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why shouldn't I sync my Polymarket Polygon wallet directly into ZenLedger?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Polymarket trades execute through Gnosis Safe or Magic proxy contracts using ERC-1155 Conditional Token Framework shares that lack public token pricing in ZenLedger, causing zero-basis deposit warnings, missing purchase history, and dropped $0 losing redemptions."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are Polymarket liquidity rewards classified in the ZenLedger Custom CSV?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Weekly USDC liquidity rewards and maker rebates are separated from capital trades and exported with Type=Staking Reward and In Currency=USDC so ordinary income stays distinct from Form 8949 capital gains and losses."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">ZENLEDGER CSV GUIDE</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/polymarket-tax-csv-koinly" class="nav-btn" style="text-decoration:none;">Koinly Guide</a>
+        <a href="/polymarket-form-8949-tax" class="nav-btn" style="text-decoration:none;">Form 8949 Guide</a>
+        <a href="/tax-export" class="nav-btn active" style="text-decoration:none;">2026 Tax CSV (15 USDC)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">ZenLedger 10-Column Custom CSV · UTC Timestamps · Type=Lost $0 Write-Offs</div>
+        <h1>Importing <span class="gradient-text">Polymarket</span> History Into ZenLedger (2026 FIFO CSV)</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Raw Polygon wallet syncs in ZenLedger misread Polymarket ERC-1155 conditional tokens—flagging winning redemptions as zero-basis deposits and dropping <code>$0.00</code> expired losses. PolyLens exports ZenLedger's exact 10-column Custom CSV with chronological FIFO USDC cost basis, UTC timestamps, and <code>Type=Lost</code> loss preservation.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Generate ZenLedger CSV Free Preview →</a>
+          <a href="/api/tax-sample?format=zenledger" download="polylens-sample-zenledger.csv" class="btn-secondary" style="text-decoration:none;">Download Sample ZenLedger CSV</a>
+          <a href="/polymarket-form-8949-tax" class="btn-ghost" style="text-decoration:none;">IRS Form 8949 Guide</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. ZenLedger 10-Column Custom CSV Mapping</h2>
+        <p>
+          ZenLedger's Custom CSV template requires 10 columns with UTC timestamps formatted as <code>YYYY-MM-DD HH:MM:SS</code>. PolyLens reconciles every Polymarket <code>SELL</code>, <code>REDEEM</code>, <code>MERGE</code>, and <code>REWARD</code> from <code>/v2/activity</code> into USD-denominated <code>USDC</code> lots before generating each row:
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Column</th>
+              <th>Format / Value</th>
+              <th>How PolyLens Maps Polymarket Activity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Timestamp</code></td>
+              <td><code>YYYY-MM-DD HH:MM:SS</code> (UTC)</td>
+              <td>UTC timestamp of the disposal, redemption, or reward settlement.</td>
+            </tr>
+            <tr>
+              <td><code>Type</code></td>
+              <td><code>Trade</code>, <code>Lost</code>, <code>Receive</code>, or <code>Staking Reward</code></td>
+              <td><code>Trade</code> for matched disposals, <code>Lost</code> for <code>$0.00</code> losing settlements, <code>Staking Reward</code> for liquidity rewards.</td>
+            </tr>
+            <tr>
+              <td><code>In Amount</code> &amp; <code>In Currency</code></td>
+              <td>Numeric <code>USDC</code> (or blank)</td>
+              <td>Realized <code>USDC</code> proceeds on winning/sold positions or rewards; left blank on <code>Type=Lost</code> rows.</td>
+            </tr>
+            <tr>
+              <td><code>Out Amount</code> &amp; <code>Out Currency</code></td>
+              <td>Numeric <code>USDC</code> (or blank)</td>
+              <td>Matched FIFO <code>USDC</code> cost basis from prior <code>BUY</code> lots; left blank on reward rows.</td>
+            </tr>
+            <tr>
+              <td><code>Fee Amount</code> &amp; <code>Fee Currency</code></td>
+              <td>Optional numeric / blank</td>
+              <td>Net proceeds &amp; basis already reflect reconciled Polymarket CLOB fills without double-counting.</td>
+            </tr>
+            <tr>
+              <td><code>Exchange</code> &amp; <code>US-Based</code></td>
+              <td><code>Polymarket</code>, <code>N</code></td>
+              <td>Groups all prediction-market rows under a single Polymarket source wallet cleanly.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Why <code>Type=Lost</code> Preserves $0 Polymarket Write-Offs</h2>
+        <p>
+          When a Polymarket outcome share expires worthless and settles via a <code>$0.00</code> CTF <code>REDEEM</code>, a generic trade row with <code>In Amount = 0</code> can fail import validation or omit your deductible basis. PolyLens closes open FIFO lots explicitly with <code>Type=Lost</code> so ZenLedger captures the full capital loss:
+        </p>
+        <div class="code-sample">Timestamp,Type,In Amount,In Currency,Out Amount,Out Currency,Fee Amount,Fee Currency,Exchange,US-Based
+2026-03-15 14:22:10,Trade,185.00,USDC,100.00,USDC,,,Polymarket,N
+2026-04-02 09:05:00,Lost,,,120.00,USDC,,,Polymarket,N
+2026-04-18 12:00:00,Staking Reward,15.50,USDC,,,,,Polymarket,N</div>
+        <ul>
+          <li><strong>Row 1 (Winning Exit / Redeem):</strong> <code>Type=Trade</code> with <code>Out Amount=100.00 USDC</code> cost basis and <code>In Amount=185.00 USDC</code> proceeds (<code>+$85.00</code> capital gain).</li>
+          <li><strong>Row 2 (Losing $0 Redeem):</strong> <code>Type=Lost</code> with blank <code>In</code> columns and <code>Out Amount=120.00 USDC</code> cost basis (<code>-$120.00</code> capital loss preserved).</li>
+          <li><strong>Row 3 (Liquidity Reward):</strong> <code>Type=Staking Reward</code> with <code>In Amount=15.50 USDC</code> so ordinary rewards stay separated from capital disposals.</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Step-by-Step Import Into ZenLedger</h2>
+        <ol>
+          <li>Run a free <a href="/tax-export">Polymarket 2026 FIFO Tax Preview</a> with 1–5 proxy/EOA wallet addresses (no signup required).</li>
+          <li>Inspect the free <a href="/api/tax-sample?format=zenledger" download="polylens-sample-zenledger.csv">Sample ZenLedger CSV</a> or unlock your full 2026 bundle (<strong>15 USDC</strong> single wallet / <strong>29 USDC</strong> up to 5 wallets on Base or Polygon).</li>
+          <li>Click <strong>ZenLedger CSV</strong> to download <code>polylens-zenledger-2026-....csv</code>.</li>
+          <li>In ZenLedger, go to <strong>Wallets &amp; Exchanges → Add Account → Custom CSV</strong>, upload the downloaded CSV, and keep raw Polygon Polymarket proxy auto-sync disabled so trades are not double-counted.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens generates informational FIFO transaction logs from public Polymarket <code>/v2/activity</code> data and does not provide tax, legal, or CPA advice.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Scan Your Wallet Free →</a>
+          <a href="/api/tax-sample?format=zenledger" download="polylens-sample-zenledger.csv" class="btn-secondary" style="text-decoration:none;">Sample ZenLedger CSV</a>
+          <a href="/polymarket-cointracker-tax" class="btn-ghost" style="text-decoration:none;">CoinTracker CSV Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Polymarket Tax Guides">
+      <a href="/tax-export">2026 Tax CSV Export</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/kalshi-vs-polymarket-tax">Kalshi vs. Polymarket Tax</a>
+      <a href="/polymarket-tax-loss-harvesting">Tax-Loss Harvesting</a>
+      <a href="/polymarket-wash-sale-tax">Wash-Sale Tax Rules</a>
+      <a href="/polymarket-1099-da-faq">Form 1099-DA FAQ</a>
+      <a href="/polymarket-koinly-missing-purchase-history">Koinly Missing Basis Fix</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-cointracker-tax">CoinTracker CSV Guide</a>
+      <a href="/polymarket-zenledger-tax">ZenLedger CSV Guide</a>
+      <a href="/polymarket-merge-split-tax">SPLIT &amp; MERGE Tax</a>
+      <a href="/polymarket-fifo-vs-lifo-tax">FIFO vs. LIFO Tax</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Polymarket ZenLedger CSV Guide · Informational FIFO ledger only (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>

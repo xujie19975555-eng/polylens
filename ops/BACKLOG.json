@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13",
+  "updatedAt": "2026-12-14",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -496,7 +496,7 @@
       "id": "polymarket-zenledger-tax-seo",
       "title": "Publish /polymarket-zenledger-tax SEO guide for ZenLedger Custom CSV imports",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "seo",
       "ownerFiles": [
         "public/polymarket-zenledger-tax.html",
@@ -587,6 +587,22 @@
       ],
       "acceptanceCriteria": "Serve /hyperliquid-funding-tax explaining Hyperliquid hourly userFunding settlements (positive rewards vs negative funding paid) across Awaken funding_payment, Koinly reward/cost, and CoinLedger exports with CTA to /hyperliquid-tax-export, indexed in sitemap.xml and llms.txt.",
       "revenueHypothesis": "Captures high-intent Hyperliquid funding-rate arbitrage and active perp traders searching how to report thousands of hourly funding rows."
+    },
+    {
+      "id": "hyperliquid-tax-loss-harvesting-seo",
+      "title": "Publish /hyperliquid-tax-loss-harvesting SEO guide on realizing underwater perp losses before Dec 31",
+      "priority": "P2",
+      "status": "ready",
+      "category": "seo",
+      "ownerFiles": [
+        "public/hyperliquid-tax-loss-harvesting.html",
+        "public/sitemap.xml",
+        "public/llms.txt",
+        "index.js",
+        "vercel.json"
+      ],
+      "acceptanceCriteria": "Serve /hyperliquid-tax-loss-harvesting explaining how Hyperliquid clearinghouseState underwater positions can be closed before Dec 31 to offset realized perp gains and how PolyLens exports closed losses into Form 8949 / Awaken / Koinly / TurboTax TXF, indexed in sitemap.xml and llms.txt.",
+      "revenueHypothesis": "Captures high-intent year-end Hyperliquid perp traders searching for tax-loss harvesting and converts them into 15/29 USDC /hyperliquid-tax-export buyers."
     },
     {
       "id": "custom-domain-dns-setup",
