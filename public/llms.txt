@@ -19,6 +19,7 @@
 > CoinLedger & Awaken Tax Guide: https://polylens-zeta.vercel.app/polymarket-coinledger-awaken-tax
 > CoinTracker CSV Guide: https://polylens-zeta.vercel.app/polymarket-cointracker-tax
 > ZenLedger CSV Guide: https://polylens-zeta.vercel.app/polymarket-zenledger-tax
+> CryptoTaxCalculator CSV Guide: https://polylens-zeta.vercel.app/polymarket-cryptotaxcalculator-tax
 > Polymarket SPLIT & MERGE Tax Guide: https://polylens-zeta.vercel.app/polymarket-merge-split-tax
 > Polymarket FIFO vs LIFO Cost-Basis Guide: https://polylens-zeta.vercel.app/polymarket-fifo-vs-lifo-tax
 > Pricing: 15 USDC (1 wallet) / 29 USDC (up to 5 wallets bundle) | $0.02 USDC/call x402 B2B Data APIs

@@ -167,6 +167,11 @@ export function buildVerifySpecs(baseUrl = DEFAULT_BASE_URL, { expectedCommitSha
       validate: (res) => assertStatus(res, 200, "GET /polymarket-zenledger-tax"),
     },
     {
+      name: "GET /polymarket-cryptotaxcalculator-tax",
+      url: `${clean}/polymarket-cryptotaxcalculator-tax`,
+      validate: (res) => assertStatus(res, 200, "GET /polymarket-cryptotaxcalculator-tax"),
+    },
+    {
       name: "GET /polymarket-wash-sale-tax",
       url: `${clean}/polymarket-wash-sale-tax`,
       validate: (res) => assertStatus(res, 200, "GET /polymarket-wash-sale-tax"),
