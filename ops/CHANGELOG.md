@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-15 — v3.7.6 Polymarket CryptoTaxCalculator (Summ) CSV SEO Guide & Cluster Cross-Links
+- **New SEO Guide (`public/polymarket-cryptotaxcalculator-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/polymarket-cryptotaxcalculator-tax` explaining CryptoTaxCalculator (Summ) 13-column Generic CSV mapping (`Timestamp (UTC),Type,Base Currency,Base Amount,Quote Currency,Quote Amount,Fee Currency,Fee Amount,From,To,Blockchain,ID,Description`), `YYYY-MM-DD HH:MM:SS` UTC timestamps, `Type=lost` `$0.00` losing CTF redemption write-offs, `Type=income` liquidity reward separation, sample CSV download (`/api/tax-sample?format=cryptotaxcalculator`), `/tax-export` CTA, and `FAQPage` JSON-LD schema.
+  - Wired `/polymarket-cryptotaxcalculator-tax` into unified `nav.footer-links` across `/tax-export` and all 14 Polymarket tax SEO guides, plus `GET /polymarket-cryptotaxcalculator-tax` in `scripts/verify-live.mjs`.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Expanded SEO cluster footer cross-link coverage to all 15 cluster pages, updated `verify-live.mjs` spec count assertions (`27` specs), and added dedicated route/sitemap/llms/`FAQPage` JSON-LD validation for `public/polymarket-cryptotaxcalculator-tax.html` (`77/77` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-15.md`, `ops/drafts/2026-12-15.md`):**
+  - Shipped commit `4608410` to `origin main`, verified `verify-live.mjs --expect-head` (`27/27` passed, including `GET /polymarket-cryptotaxcalculator-tax` `200`, `294ms`).
+  - Marked `polymarket-cryptotaxcalculator-tax-seo` as `done` and added `hyperliquid-form-8949-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-14 — v3.7.5 Polymarket ZenLedger CSV SEO Guide & Cluster Cross-Links
 - **New SEO Guide (`public/polymarket-zenledger-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/polymarket-zenledger-tax` explaining ZenLedger's 10-column Custom CSV mapping (`Timestamp,Type,In Amount,In Currency,Out Amount,Out Currency,Fee Amount,Fee Currency,Exchange,US-Based`), `YYYY-MM-DD HH:MM:SS` UTC timestamps, `Type=Lost` `$0.00` losing CTF redemption write-offs, `Type=Staking Reward` liquidity reward separation, sample CSV download (`/api/tax-sample?format=zenledger`), `/tax-export` CTA, and `FAQPage` JSON-LD schema.
