@@ -22,6 +22,7 @@
     { "source": "/polymarket-taxbit-tax", "destination": "/polymarket-taxbit-tax.html" },
     { "source": "/polymarket-merge-split-tax", "destination": "/polymarket-merge-split-tax.html" },
     { "source": "/polymarket-fifo-vs-lifo-tax", "destination": "/polymarket-fifo-vs-lifo-tax.html" },
+    { "source": "/polymarket-proxy-wallet-tax", "destination": "/polymarket-proxy-wallet-tax.html" },
     { "source": "/api/(.*)", "destination": "/api/router" },
     { "source": "/.well-known/x402", "destination": "/api/router" },
     { "source": "/.well-known/x402.json", "destination": "/api/router" },

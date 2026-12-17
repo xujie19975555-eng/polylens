@@ -278,8 +278,8 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
 
   const passSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: okFetch });
   assert.equal(passSummary.ok, true);
-  assert.equal(passSummary.passed, 28);
-  assert.equal(passSummary.total, 28);
+  assert.equal(passSummary.passed, 29);
+  assert.equal(passSummary.total, 29);
 
   const badFetch = async (url) => {
     if (url.includes("/api/metrics")) return new Response(JSON.stringify({ backend: "unconfigured" }), { status: 200 });
@@ -287,7 +287,7 @@ test("verify-live.mjs assertion helpers validate payloads and fail cleanly on mi
   };
   const failSummary = await runVerifyChecks({ baseUrl: "https://example.test", fetchImpl: badFetch });
   assert.equal(failSummary.ok, false);
-  assert.equal(failSummary.passed, 27);
+  assert.equal(failSummary.passed, 28);
 });
 
 test("buildXDrafts enforces <=255 char main tweet and includes tax-export + wallet URLs in reply", () => {
@@ -713,7 +713,7 @@ test("waitForCommitSha and runVerifyChecks handle stale SHA retries and timeout 
     sleepImpl: async () => {},
   });
   assert.equal(okRes.ok, true);
-  assert.equal(okRes.passed, 28);
+  assert.equal(okRes.passed, 29);
   assert.equal(healthCalls, 3);
 
   const staleFetch = async () =>
@@ -794,6 +794,7 @@ test("all tax SEO landing pages and /tax-export share unified footer cross-links
     { file: "polymarket-taxbit-tax.html", route: "/polymarket-taxbit-tax" },
     { file: "polymarket-merge-split-tax.html", route: "/polymarket-merge-split-tax" },
     { file: "polymarket-fifo-vs-lifo-tax.html", route: "/polymarket-fifo-vs-lifo-tax" },
+    { file: "polymarket-proxy-wallet-tax.html", route: "/polymarket-proxy-wallet-tax" },
   ];
 
   const css = fs.readFileSync(path.join(ROOT_DIR, "public", "style.css"), "utf8");
@@ -975,4 +976,27 @@ test("hyperliquid-perps-tax SEO page is wired into routes, sitemap, llms, and va
   assert.ok(vercelJson.rewrites.some((r) => r.source === "/hyperliquid-perps-tax" && r.destination === "/hyperliquid-perps-tax.html"));
   assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/hyperliquid-perps-tax"));
   assert.ok(llms.includes("https://polylens-zeta.vercel.app/hyperliquid-perps-tax"));
+});
+
+test("polymarket-proxy-wallet-tax SEO page is wired into routes, sitemap, llms, and valid FAQ JSON-LD", () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, "public", "polymarket-proxy-wallet-tax.html"), "utf8");
+  const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ld, "Missing JSON-LD script in polymarket-proxy-wallet-tax.html");
+  const schema = JSON.parse(ld[1]);
+  assert.equal(schema["@type"], "FAQPage");
+  assert.ok(Array.isArray(schema.mainEntity) && schema.mainEntity.length >= 4);
+  assert.ok(html.includes("Gnosis Safe") && html.includes("Magic"));
+  assert.ok(html.includes("5 wallets") || html.includes("5 proxy"));
+  assert.ok(html.includes("/tax-export"));
+  assert.ok(html.includes("/api/tax-sample?format=koinly"));
+
+  const indexJs = fs.readFileSync(path.join(ROOT_DIR, "index.js"), "utf8");
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "vercel.json"), "utf8"));
+  const sitemap = fs.readFileSync(path.join(ROOT_DIR, "public", "sitemap.xml"), "utf8");
+  const llms = fs.readFileSync(path.join(ROOT_DIR, "public", "llms.txt"), "utf8");
+
+  assert.ok(indexJs.includes('"/polymarket-proxy-wallet-tax"'));
+  assert.ok(vercelJson.rewrites.some((r) => r.source === "/polymarket-proxy-wallet-tax" && r.destination === "/polymarket-proxy-wallet-tax.html"));
+  assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/polymarket-proxy-wallet-tax"));
+  assert.ok(llms.includes("https://polylens-zeta.vercel.app/polymarket-proxy-wallet-tax"));
 });
