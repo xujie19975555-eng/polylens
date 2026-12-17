@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-17 — v3.7.8 Polymarket Proxy Wallet Tax SEO Guide & Cluster Cross-Links
+- **New SEO Guide (`public/polymarket-proxy-wallet-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/polymarket-proxy-wallet-tax` explaining why Polymarket trades execute on Polygon Gnosis Safe or Magic / Turnkey proxy contracts instead of the raw EOA, how to locate proxy addresses (automatic PolyLens `proxyWallet` resolution via Gamma `/public-profile`, Polymarket Deposit/Profile panel, Polygonscan `USDC.e` funding trace), and how PolyLens merges up to 5 comma-separated proxy/EOA addresses chronologically into one 2026 FIFO ledger with shared-proxy deduplication, sample CSV links, `/tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Wired `/polymarket-proxy-wallet-tax` into unified `nav.footer-links` across `/tax-export` and all 16 Polymarket tax SEO guides, plus `GET /polymarket-proxy-wallet-tax` in `scripts/verify-live.mjs`.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Expanded SEO cluster footer cross-link coverage to all 17 cluster pages, updated `verify-live.mjs` spec count assertions (`29` specs), and added dedicated route/sitemap/llms/`FAQPage` JSON-LD validation for `public/polymarket-proxy-wallet-tax.html` (`79/79` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-17.md`, `ops/drafts/2026-12-17.md`):**
+  - Shipped commit `46ef335` to `origin main`, verified `verify-live.mjs --expect-head` (`29/29` passed, including `GET /polymarket-proxy-wallet-tax` `200`, `269ms`).
+  - Marked `polymarket-proxy-wallet-tax-seo` as `done` and added `hyperliquid-turbotax-txf-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-16 — v3.7.7 Polymarket TaxBit Custom CSV SEO Guide & Cluster Cross-Links
 - **New SEO Guide (`public/polymarket-taxbit-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/polymarket-taxbit-tax` explaining TaxBit's 12-column Custom CSV mapping (`Date and Time,Transaction Type,Sent Quantity,Sent Currency,Sending Source,Received Quantity,Received Currency,Receiving Destination,Fee,Fee Currency,Exchange Transaction ID,Blockchain Transaction Hash`), `YYYY-MM-DDTHH:MM:SSZ` ISO-8601 UTC timestamps, `Transaction Type=Expense` `$0.00` losing settlement write-offs, `Transaction Type=Income` liquidity reward separation, sample CSV download (`/api/tax-sample?format=taxbit`), `/tax-export` CTA, and `FAQPage` JSON-LD schema.
