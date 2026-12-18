@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-18 — v3.7.9 Polymarket Liquidity Rewards Tax SEO Guide & Cluster Cross-Links
+- **New SEO Guide (`public/polymarket-liquidity-rewards-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/polymarket-liquidity-rewards-tax` explaining why Polymarket USDC liquidity rewards (`REWARD`) and maker/taker rebates (`MAKER_REBATE`, `TAKER_REBATE`) are separated as ordinary income (`rewardsIncomeUsdc`) rather than IRS Form 8949 / Schedule D capital gains, how PolyLens excludes them from `buildForm8949Csv` and `buildTurboTaxTxf` while mapping them to platform income tags across Koinly (`Label=reward`), CoinTracker (`Tag=payment`), ZenLedger (`Type=Staking Reward`), CryptoTaxCalculator (`Type=income`), TaxBit (`Transaction Type=Income`), and Awaken (`Tag=funding_payment`), with sample CSV links, `/tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Wired `/polymarket-liquidity-rewards-tax` into unified `nav.footer-links` across `/tax-export` and all 17 Polymarket tax SEO guides, plus `GET /polymarket-liquidity-rewards-tax` in `scripts/verify-live.mjs`.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Expanded SEO cluster footer cross-link coverage to all 18 cluster pages, updated `verify-live.mjs` spec count assertions (`30` specs), and added dedicated route/sitemap/llms/`FAQPage` JSON-LD validation for `public/polymarket-liquidity-rewards-tax.html` (`80/80` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-18.md`, `ops/drafts/2026-12-18.md`):**
+  - Shipped commits `af7681a` and `b1d68c8` to `origin main`, verified `verify-live.mjs --expect-head` (`30/30` passed, including `GET /polymarket-liquidity-rewards-tax` `200`, `260ms`).
+  - Marked `polymarket-liquidity-rewards-tax-seo` as `done` and added `hyperliquid-fee-deduction-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-17 — v3.7.8 Polymarket Proxy Wallet Tax SEO Guide & Cluster Cross-Links
 - **New SEO Guide (`public/polymarket-proxy-wallet-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/polymarket-proxy-wallet-tax` explaining why Polymarket trades execute on Polygon Gnosis Safe or Magic / Turnkey proxy contracts instead of the raw EOA, how to locate proxy addresses (automatic PolyLens `proxyWallet` resolution via Gamma `/public-profile`, Polymarket Deposit/Profile panel, Polygonscan `USDC.e` funding trace), and how PolyLens merges up to 5 comma-separated proxy/EOA addresses chronologically into one 2026 FIFO ledger with shared-proxy deduplication, sample CSV links, `/tax-export` CTAs, and `FAQPage` JSON-LD schema.
