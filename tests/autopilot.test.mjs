@@ -795,6 +795,7 @@ test("all tax SEO landing pages and /tax-export share unified footer cross-links
     { file: "polymarket-merge-split-tax.html", route: "/polymarket-merge-split-tax" },
     { file: "polymarket-fifo-vs-lifo-tax.html", route: "/polymarket-fifo-vs-lifo-tax" },
     { file: "polymarket-proxy-wallet-tax.html", route: "/polymarket-proxy-wallet-tax" },
+    { file: "polymarket-liquidity-rewards-tax.html", route: "/polymarket-liquidity-rewards-tax" },
   ];
 
   const css = fs.readFileSync(path.join(ROOT_DIR, "public", "style.css"), "utf8");
@@ -999,4 +1000,27 @@ test("polymarket-proxy-wallet-tax SEO page is wired into routes, sitemap, llms, 
   assert.ok(vercelJson.rewrites.some((r) => r.source === "/polymarket-proxy-wallet-tax" && r.destination === "/polymarket-proxy-wallet-tax.html"));
   assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/polymarket-proxy-wallet-tax"));
   assert.ok(llms.includes("https://polylens-zeta.vercel.app/polymarket-proxy-wallet-tax"));
+});
+
+test("polymarket-liquidity-rewards-tax SEO page is wired into routes, sitemap, llms, and valid FAQ JSON-LD", () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, "public", "polymarket-liquidity-rewards-tax.html"), "utf8");
+  const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ld, "Missing JSON-LD script in polymarket-liquidity-rewards-tax.html");
+  const schema = JSON.parse(ld[1]);
+  assert.equal(schema["@type"], "FAQPage");
+  assert.ok(Array.isArray(schema.mainEntity) && schema.mainEntity.length >= 4);
+  assert.ok(html.includes("REWARD") && html.includes("MAKER_REBATE"));
+  assert.ok(html.includes("ordinary income") && html.includes("Form 8949"));
+  assert.ok(html.includes("/tax-export"));
+  assert.ok(html.includes("/api/tax-sample?format=form8949"));
+
+  const indexJs = fs.readFileSync(path.join(ROOT_DIR, "index.js"), "utf8");
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "vercel.json"), "utf8"));
+  const sitemap = fs.readFileSync(path.join(ROOT_DIR, "public", "sitemap.xml"), "utf8");
+  const llms = fs.readFileSync(path.join(ROOT_DIR, "public", "llms.txt"), "utf8");
+
+  assert.ok(indexJs.includes('"/polymarket-liquidity-rewards-tax"'));
+  assert.ok(vercelJson.rewrites.some((r) => r.source === "/polymarket-liquidity-rewards-tax" && r.destination === "/polymarket-liquidity-rewards-tax.html"));
+  assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/polymarket-liquidity-rewards-tax"));
+  assert.ok(llms.includes("https://polylens-zeta.vercel.app/polymarket-liquidity-rewards-tax"));
 });

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polymarket Liquidity Rewards Tax Guide (2026): Ordinary Income vs. Form 8949 — PolyLens</title>
+  <meta name="description" content="How Polymarket USDC liquidity rewards and maker rebates are taxed in 2026: why rewards are separated as ordinary income instead of Form 8949 capital gains across Koinly, CoinTracker, ZenLedger, and TurboTax TXF." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/polymarket-liquidity-rewards-tax" />
+  <meta property="og:title" content="Polymarket Liquidity Rewards Tax Guide (2026): Ordinary Income vs. Form 8949" />
+  <meta property="og:description" content="Learn why Polymarket USDC liquidity rewards, maker rebates, and taker rebates must be separated from Form 8949 capital gains and how PolyLens exports them cleanly." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Are Polymarket USDC liquidity rewards taxed as capital gains on Form 8949?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Polymarket liquidity rewards (REWARD) and maker or taker fee rebates (MAKER_REBATE, TAKER_REBATE) are incentive payouts credited in USDC for resting orders or volume, not proceeds from selling an outcome share. Under general US tax principles, incentive payouts are separated as ordinary income at fair market value on receipt rather than capital gains on IRS Form 8949 or Schedule D."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does PolyLens handle liquidity rewards in Form 8949 and TurboTax TXF exports?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PolyLens excludes REWARD, MAKER_REBATE, and TAKER_REBATE events from buildForm8949Csv and buildTurboTaxTxf so ordinary income never pollutes your Form 8949 capital-disposal totals. Instead, PolyLens calculates rewardsIncomeUsdc separately and reports both Ordinary Income and Realized Capital Gains/Losses in the /tax-export dashboard and CPA Summary TXT."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are Polymarket rewards labeled in Koinly, CoinTracker, ZenLedger, Awaken, and TaxBit CSVs?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PolyLens maps ordinary-income reward and rebate events to each platform's dedicated income tag: Label=reward in Koinly, Tag=payment in CoinTracker, Type=Staking Reward in ZenLedger, Type=income in CryptoTaxCalculator, Transaction Type=Income in TaxBit, and Tag=funding_payment in Awaken."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What cost basis do I get on USDC received from Polymarket liquidity rewards?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Once you recognize the USDC reward as ordinary income at its fair market value on the receipt date (typically $1.00 per USDC), that amount becomes your tax cost basis in those USDC tokens. Later spending that USDC on new Polymarket positions or swapping it creates a separate disposition tracked against that $1.00 basis."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">LIQUIDITY REWARDS TAX</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/polymarket-tax-csv-koinly" class="nav-btn" style="text-decoration:none;">Koinly Guide</a>
+        <a href="/polymarket-form-8949-tax" class="nav-btn" style="text-decoration:none;">Form 8949 Guide</a>
+        <a href="/tax-export" class="nav-btn active" style="text-decoration:none;">2026 Tax CSV (15 USDC)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">REWARD · MAKER_REBATE · Ordinary Income vs. Form 8949 Capital Gains</div>
+        <h1>Polymarket <span class="gradient-text">Liquidity Rewards</span> Tax Guide (2026)</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Earn weekly Polymarket USDC liquidity rewards or maker rebates? Mixing those payouts into your trading PnL distorts <strong>IRS Form 8949</strong> and triggers missing-basis warnings in tax software. Here is why Polymarket rewards are separated as <strong>ordinary income</strong> and how PolyLens maps every format cleanly.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Scan Rewards &amp; Trades Free →</a>
+          <a href="/api/tax-sample?format=form8949" download="polylens-sample-form8949.csv" class="btn-secondary" style="text-decoration:none;">Sample Form 8949 CSV</a>
+          <a href="/api/tax-sample?format=koinly" download="polylens-sample-koinly.csv" class="btn-ghost" style="text-decoration:none;">Sample Koinly CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. Why Liquidity Rewards Are Ordinary Income (Not Form 8949 Capital Gains)</h2>
+        <p>
+          When you buy and sell or redeem Polymarket Conditional Token Framework (CTF) outcome shares (<code>BUY</code>, <code>SELL</code>, <code>REDEEM</code>, <code>MERGE</code>), you are disposing of capital property with an acquisition date, cost basis, and proceeds—which belongs on <strong>IRS Form 8949</strong> and <strong>Schedule D</strong>.
+        </p>
+        <p>
+          By contrast, Polymarket's daily/weekly <strong>Liquidity Rewards</strong> (<code>REWARD</code>) and fee rebates (<code>MAKER_REBATE</code>, <code>TAKER_REBATE</code>) are credited directly in USDC for quoting tight limit orders or providing volume. There is no underlying outcome share sold:
+        </p>
+        <ul>
+          <li><strong>No Holding Period or Cost Basis Disposal:</strong> A liquidity reward has no prior purchase lot to close, so putting it on Form 8949 forces a bogus <code>$0</code> cost basis capital gain instead of ordinary income.</li>
+          <li><strong>Separate Reporting Bucket:</strong> In US tax prep, incentive payouts are typically reported separately as ordinary income (e.g., Schedule 1 / Other Income or business/trading income depending on your filing status) rather than offsetting or inflating Form 8949 capital gains.</li>
+          <li><strong>Fair Market Value Basis Upon Receipt:</strong> Recognizing the USDC payout as ordinary income at receipt (<code>~$1.00/USDC</code>) establishes your cost basis in that USDC so later trades using those funds are not taxed twice.</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. How Each PolyLens Export Format Handles Rewards &amp; Maker Rebates</h2>
+        <p>
+          PolyLens classifies <code>REWARD</code>, <code>MAKER_REBATE</code>, and <code>TAKER_REBATE</code> rows from Polymarket <code>/v2/activity</code> as <strong>ordinary income</strong> (<code>rewardsIncomeUsdc</code>) and formats each tax software CSV according to its exact schema:
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Export Format</th>
+              <th>How Rewards / Rebates Are Handled</th>
+              <th>Capital Gains Isolation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>IRS Form 8949 CSV</strong> &amp; <strong>TurboTax <code>.txf</code></strong></td>
+              <td>Excluded from Form 8949 / TXF capital rows; summarized separately in CPA Summary TXT</td>
+              <td>Keeps Schedule D / Form 8949 strictly limited to capital disposals (<code>BUY</code>/<code>SELL</code>/<code>REDEEM</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Koinly CSV</strong></td>
+              <td><code>Label=reward</code> with positive USDC amount</td>
+              <td>Koinly books rewards into Income instead of <code>realized gain</code></td>
+            </tr>
+            <tr>
+              <td><strong>CoinTracker CSV</strong></td>
+              <td><code>Tag=payment</code> with Received Currency <code>USDC</code></td>
+              <td>Separated from <code>Tag=lost</code> and capital trades</td>
+            </tr>
+            <tr>
+              <td><strong>ZenLedger CSV</strong></td>
+              <td><code>Type=Staking Reward</code> with In Currency <code>USDC</code></td>
+              <td>Separated from <code>Type=Trade</code> and <code>Type=Lost</code></td>
+            </tr>
+            <tr>
+              <td><strong>CryptoTaxCalculator CSV</strong></td>
+              <td><code>Type=income</code> on Blockchain <code>Polygon</code></td>
+              <td>Separated from <code>sell</code> and <code>lost</code> capital disposals</td>
+            </tr>
+            <tr>
+              <td><strong>TaxBit CSV</strong></td>
+              <td><code>Transaction Type=Income</code> to <code>Polymarket</code></td>
+              <td>Separated from <code>Buy</code>, <code>Sell</code>, and <code>Expense</code> rows</td>
+            </tr>
+            <tr>
+              <td><strong>Awaken CSV</strong></td>
+              <td><code>Tag=funding_payment</code> with USDC P&amp;L</td>
+              <td>Separated from <code>close_position</code> perp/prediction closes</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Audit Your 2026 Polymarket Rewards + Trading PnL Together</h2>
+        <p>
+          Inside <a href="/tax-export">PolyLens Tax Export</a>, the free preview and CPA Summary TXT display your realized capital PnL and your ordinary-income reward count side by side:
+        </p>
+        <div class="code-sample">- Realized Capital Gains/Losses (Form 8949 / Schedule D): $X,XXX.XX
+- Ordinary Income (Rewards/Rebates, N rows): $XXX.XX
+- Net Total (Realized + Rewards): $X,XXX.XX</div>
+        <p>
+          If you quote orders across multiple Gnosis Safe or Magic proxy wallets, paste up to <strong>5 addresses</strong> (comma-separated) into <a href="/tax-export">/tax-export</a> to merge all trading lots and reward rows chronologically for 29 USDC (or 15 USDC for 1 wallet).
+        </p>
+        <p class="small muted">
+          Disclaimer: PolyLens provides informational transaction logs reconstructed from public Polymarket <code>/v2/activity</code> records and does not provide tax, accounting, or legal advice. Consult a CPA regarding ordinary-income reporting on your return.
+        </p>
+        <div class="cta-row">
+          <a href="/tax-export" class="btn-primary" style="text-decoration:none;">Preview My Rewards &amp; FIFO PnL →</a>
+          <a href="/polymarket-form-8949-tax" class="btn-secondary" style="text-decoration:none;">IRS Form 8949 Guide</a>
+          <a href="/polymarket-proxy-wallet-tax" class="btn-ghost" style="text-decoration:none;">Proxy Wallet Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Polymarket Tax Guides">
+      <a href="/tax-export">2026 Tax CSV Export</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/kalshi-vs-polymarket-tax">Kalshi vs. Polymarket Tax</a>
+      <a href="/polymarket-tax-loss-harvesting">Tax-Loss Harvesting</a>
+      <a href="/polymarket-wash-sale-tax">Wash-Sale Tax Rules</a>
+      <a href="/polymarket-1099-da-faq">Form 1099-DA FAQ</a>
+      <a href="/polymarket-koinly-missing-purchase-history">Koinly Missing Basis Fix</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-cointracker-tax">CoinTracker CSV Guide</a>
+      <a href="/polymarket-zenledger-tax">ZenLedger CSV Guide</a>
+      <a href="/polymarket-cryptotaxcalculator-tax">CryptoTaxCalculator Guide</a>
+      <a href="/polymarket-taxbit-tax">TaxBit CSV Guide</a>
+      <a href="/polymarket-merge-split-tax">SPLIT &amp; MERGE Tax</a>
+      <a href="/polymarket-fifo-vs-lifo-tax">FIFO vs. LIFO Tax</a>
+      <a href="/polymarket-proxy-wallet-tax">Proxy Wallet Tax Guide</a>
+      <a href="/polymarket-liquidity-rewards-tax">Liquidity Rewards Tax</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Polymarket Liquidity Rewards Tax Guide · Informational FIFO ledger only (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>
