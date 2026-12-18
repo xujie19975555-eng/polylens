@@ -197,6 +197,11 @@ export function buildVerifySpecs(baseUrl = DEFAULT_BASE_URL, { expectedCommitSha
       validate: (res) => assertStatus(res, 200, "GET /polymarket-proxy-wallet-tax"),
     },
     {
+      name: "GET /polymarket-liquidity-rewards-tax",
+      url: `${clean}/polymarket-liquidity-rewards-tax`,
+      validate: (res) => assertStatus(res, 200, "GET /polymarket-liquidity-rewards-tax"),
+    },
+    {
       name: "GET /api/health",
       url: `${clean}/api/health`,
       validate: async (res) => {
