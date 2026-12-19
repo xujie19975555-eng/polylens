@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-19 — v3.8.0 Hyperliquid Hourly Funding Rate Tax SEO Guide
+- **New SEO Guide (`public/hyperliquid-funding-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-funding-tax` explaining how Hyperliquid hourly `userFunding` settlements (positive `Funding Received` vs negative `Funding Paid`) stay separate from `userFillsByTime` `PERP_CLOSE` trade PnL and map across Awaken Tax CSV (`Tag=funding_payment`), Koinly CSV (`Label=reward` / `Label=cost`), CoinLedger CSV (`Type=Income` / `Type=Investment Loss`), Accountant CSV (`Event Type=FUNDING`), and `CPA Summary TXT` (`netFundingUsdc`) while staying excluded from IRS Form 8949 / TurboTax `N711` capital disposals, with sample CSV links (`/api/hl-tax-sample?format=awaken|koinly|coinledger`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Cross-linked `/hyperliquid-funding-tax` in `public/hyperliquid-perps-tax.html` and `public/hyperliquid-tax-export.html` footers.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added route, `vercel.json` rewrite, `sitemap.xml`, `llms.txt`, footer cross-link, and `FAQPage` JSON-LD assertions for `public/hyperliquid-funding-tax.html` (`81/81` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-19.md`, `ops/drafts/2026-12-19.md`):**
+  - Shipped commit `6bb1da7` to `origin main`, verified `verify-live.mjs` (`30/30` passed, exit 0) and `GET /hyperliquid-funding-tax` (`200`).
+  - Marked `hyperliquid-funding-tax-seo` as `done` and added `hyperliquid-subaccounts-vaults-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-18 — v3.7.9 Polymarket Liquidity Rewards Tax SEO Guide & Cluster Cross-Links
 - **New SEO Guide (`public/polymarket-liquidity-rewards-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/polymarket-liquidity-rewards-tax` explaining why Polymarket USDC liquidity rewards (`REWARD`) and maker/taker rebates (`MAKER_REBATE`, `TAKER_REBATE`) are separated as ordinary income (`rewardsIncomeUsdc`) rather than IRS Form 8949 / Schedule D capital gains, how PolyLens excludes them from `buildForm8949Csv` and `buildTurboTaxTxf` while mapping them to platform income tags across Koinly (`Label=reward`), CoinTracker (`Tag=payment`), ZenLedger (`Type=Staking Reward`), CryptoTaxCalculator (`Type=income`), TaxBit (`Transaction Type=Income`), and Awaken (`Tag=funding_payment`), with sample CSV links, `/tax-export` CTAs, and `FAQPage` JSON-LD schema.
