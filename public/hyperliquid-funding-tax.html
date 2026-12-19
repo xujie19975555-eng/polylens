@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid Funding Rate Tax Guide (2026): Hourly USDC Funding vs Perps PnL — PolyLens</title>
+  <meta name="description" content="How to report Hyperliquid hourly userFunding payments (positive funding received vs negative funding paid) in Awaken Tax (funding_payment), Koinly (reward/cost), CoinLedger, and CPA summaries without corrupting perp PnL." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/hyperliquid-funding-tax" />
+  <meta property="og:title" content="Hyperliquid Funding Tax Guide (2026): Hourly USDC Funding vs Perps PnL" />
+  <meta property="og:description" content="Separate Hyperliquid hourly userFunding settlements from perp closes into Awaken funding_payment, Koinly reward/cost, and CoinLedger CSVs with zero API keys." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How are Hyperliquid hourly userFunding settlements taxed compared to perp trade PnL?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Hyperliquid settles perpetual funding hourly in USDC via userFunding rather than bundling it into fill closedPnl. Separating funding received (positive USDC) and funding paid (negative USDC) from PERP_CLOSE trades prevents distorting trade cost basis and lets your CPA treat net funding accurately alongside trading PnL."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does PolyLens map Hyperliquid funding payments for Awaken Tax, Koinly, and CoinLedger?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In Awaken Tax CSV, every hourly funding row emits Tag=funding_payment with Payment Token=USDC and signed P&L. In Koinly CSV, positive funding emits Label=reward and negative funding emits Label=cost. In CoinLedger CSV, positive funding maps to Type=Income (Received Currency=USDC) and negative funding maps to Type=Investment Loss (Sent Currency=USDC)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are Hyperliquid hourly funding rows included on IRS Form 8949 or TurboTax TXF?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. IRS Form 8949 and TurboTax V042 TXF (code N711) only list PERP_CLOSE derivative disposals so hourly funding rewards/costs are not misclassified as capital asset sales. Instead, funding settlements appear itemized in the Accountant CSV (Event Type=FUNDING) and summarized as netFundingUsdc in the CPA Summary TXT."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I export thousands of hourly funding rows across multiple Hyperliquid wallets?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. PolyLens paginates public Hyperliquid userFunding and userFillsByTime endpoints with zero API secrets, supports merging up to 5 wallets (main + subaccounts/vaults) into one export for 29 USDC (or 15 USDC single wallet), and shows your net 2026 funding total free at /hyperliquid-tax-export before checkout."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">HYPERLIQUID FUNDING TAX</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn active" style="text-decoration:none;">HL Tax CSV (15 USDC)</a>
+        <a href="/x402-data" class="nav-btn" style="text-decoration:none; color: var(--accent-2); font-weight:700;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Hyperliquid L1 · Hourly userFunding · Awaken · Koinly · CoinLedger</div>
+        <h1>2026 <span class="gradient-text">Hyperliquid</span> Funding Rate Tax Guide (Hourly USDC Funding vs Perp PnL)</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Unlike centralized exchanges that settle funding every 8 hours, Hyperliquid credits or debits perpetual funding <strong>every hour</strong> via <code>userFunding</code>. Active traders and funding-rate arbitrageurs can accumulate 8,000+ hourly USDC rows per year—breaking naive spreadsheets and triggering tier surcharges.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Scan 2026 Funding &amp; PnL Free →</a>
+          <a href="/api/hl-tax-sample?format=awaken" download="polylens-hl-sample-awaken.csv" class="btn-secondary" style="text-decoration:none;">Sample Awaken CSV</a>
+          <a href="/api/hl-tax-sample?format=koinly" download="polylens-hl-sample-koinly.csv" class="btn-secondary" style="text-decoration:none;">Sample Koinly CSV</a>
+          <a href="/api/hl-tax-sample?format=coinledger" download="polylens-hl-sample-coinledger.csv" class="btn-ghost" style="text-decoration:none;">Sample CoinLedger CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. Why Hourly <code>userFunding</code> Must Stay Separate From Perp Closes</h2>
+        <p>
+          Hyperliquid's <code>userFillsByTime</code> endpoint reports execution <code>closedPnl</code> and trading fees whenever you reduce or close a position, whereas hourly funding settlements arrive separately on <code>userFunding</code> with signed <code>delta.usdc</code> values:
+        </p>
+        <ul>
+          <li><strong>Positive Funding (<code>delta.usdc &gt; 0</code>):</strong> Paid to your margin balance by the opposite side of the market (common for basis-trade shorts in bull markets). Recorded as <code>Funding Received</code>.</li>
+          <li><strong>Negative Funding (<code>delta.usdc &lt; 0</code>):</strong> Deducted from your margin balance while holding a position on the crowded side. Recorded as <code>Funding Paid</code>.</li>
+          <li><strong>No Order-Volume Distortion:</strong> Keeping <code>FUNDING</code> events independent from <code>PERP_CLOSE</code> events ensures your position sizing, average entry price, and Form 8949 trade proceeds stay exact.</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Positive Rewards vs Negative Funding Paid Across Export Formats</h2>
+        <p>
+          Different tax platforms expect specific labels for derivative funding flows. PolyLens automatically translates each hourly <code>userFunding</code> row into every supported schema:
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Tax Export Format</th>
+              <th>Positive Funding Received (<code>+USDC</code>)</th>
+              <th>Negative Funding Paid (<code>-USDC</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Awaken Tax CSV</strong></td>
+              <td><code>Tag=funding_payment</code>, positive <code>P&amp;L</code>, <code>Payment Token=USDC</code></td>
+              <td><code>Tag=funding_payment</code>, negative <code>P&amp;L</code>, <code>Payment Token=USDC</code></td>
+            </tr>
+            <tr>
+              <td><strong>Koinly CSV</strong></td>
+              <td><code>Label=reward</code>, positive <code>Amount</code> in <code>USDC</code></td>
+              <td><code>Label=cost</code>, negative <code>Amount</code> in <code>USDC</code></td>
+            </tr>
+            <tr>
+              <td><strong>CoinLedger CSV</strong></td>
+              <td><code>Type=Income</code>, <code>Received Currency=USDC</code></td>
+              <td><code>Type=Investment Loss</code>, <code>Sent Currency=USDC</code></td>
+            </tr>
+            <tr>
+              <td><strong>Accountant CSV &amp; CPA Summary</strong></td>
+              <td>Itemized <code>Event Type=FUNDING</code> + included in <code>netFundingUsdc</code></td>
+              <td>Itemized <code>Event Type=FUNDING</code> + deducted from <code>netFundingUsdc</code></td>
+            </tr>
+            <tr>
+              <td><strong>IRS Form 8949 &amp; TurboTax TXF</strong></td>
+              <td colspan="2">Excluded from capital-disposal <code>N711</code> rows so funding is not misreported as a property sale; reconcile via <code>CPA Summary TXT</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Example hourly funding rows produced by <code>/api/hl-tax-sample</code>:</p>
+        <div class="code-sample"># Awaken Tax Perpetuals CSV
+Date,Asset,Amount,Fee,P&amp;L,Payment Token,Notes,Transaction Hash,Tag
+04/06/2026 00:00:00 UTC,BTC-PERP,14.35,0.0000,-14.35,USDC,BTC-PERP Hourly Funding (-14.3500 USDC),0x4444dddd...,funding_payment
+
+# Koinly CSV
+Koinly Date,Amount,Currency,Label,Description,TxHash
+2026-04-06 00:00:00 UTC,-14.35,USDC,cost,BTC-PERP Hourly Funding (-14.3500 USDC),0x4444dddd...</div>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. How to Export Your 2026 Hyperliquid Funding &amp; Perps Ledger</h2>
+        <p>
+          Whether you ran delta-neutral funding-rate arb across subaccounts or held directional perps all year, PolyLens fetches your full 2026 history with zero API secrets:
+        </p>
+        <ol>
+          <li>Go to <a href="/hyperliquid-tax-export">/hyperliquid-tax-export</a> and enter your Hyperliquid L1 address (or up to <strong>5 comma-separated addresses</strong> for main + subaccount/vault bundles).</li>
+          <li>Preview your <strong>free 2026 breakdown</strong> immediately: closing fill count, net trading PnL after fees, net hourly funding (<code>netFundingUsdc</code>), and total combined net PnL.</li>
+          <li>Download the free deterministic sample CSVs (<a href="/api/hl-tax-sample?format=awaken">Awaken</a>, <a href="/api/hl-tax-sample?format=koinly">Koinly</a>, <a href="/api/hl-tax-sample?format=coinledger">CoinLedger</a>) to verify column formatting before spending a cent.</li>
+          <li>Unlock every format (Awaken, Koinly, CoinLedger, Form 8949, TurboTax TXF, Accountant CSV, Harvest CSV &amp; CPA Summary TXT) for a flat <strong>15 USDC</strong> (single wallet) or <strong>29 USDC</strong> (2–5 wallets) on Base or Polygon.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens prepares informational transaction ledgers from public Hyperliquid L1 endpoints and does not provide tax, legal, or CPA advice. Consult a qualified tax advisor on whether perpetual funding income/expenses are reported as ordinary income, investment expenses, or integrated into Section 1256 / Form 8949 treatment.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Preview Hyperliquid Funding &amp; PnL Free →</a>
+          <a href="/hyperliquid-perps-tax" class="btn-secondary" style="text-decoration:none;">Hyperliquid Perps Tax Guide</a>
+          <a href="/tax-export" class="btn-ghost" style="text-decoration:none;">Polymarket 2026 Tax CSV</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Hyperliquid and PolyLens Tax Guides">
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+      <a href="/hyperliquid-perps-tax">Hyperliquid Perps Tax Guide</a>
+      <a href="/hyperliquid-funding-tax">Hyperliquid Funding Tax Guide</a>
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-tax-loss-harvesting">Tax-Loss Harvesting</a>
+      <a href="/x402-data">x402 Data APIs</a>
+      <a href="/">Wallet Audit</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Hyperliquid Funding Rate Tax Guide · Informational perp &amp; funding ledger (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>

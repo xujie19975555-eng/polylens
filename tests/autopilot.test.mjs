@@ -1024,3 +1024,32 @@ test("polymarket-liquidity-rewards-tax SEO page is wired into routes, sitemap, l
   assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/polymarket-liquidity-rewards-tax"));
   assert.ok(llms.includes("https://polylens-zeta.vercel.app/polymarket-liquidity-rewards-tax"));
 });
+
+test("hyperliquid-funding-tax SEO page is wired into routes, sitemap, llms, and valid FAQ JSON-LD", () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, "public", "hyperliquid-funding-tax.html"), "utf8");
+  const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ld, "Missing JSON-LD script in hyperliquid-funding-tax.html");
+  const schema = JSON.parse(ld[1]);
+  assert.equal(schema["@type"], "FAQPage");
+  assert.ok(Array.isArray(schema.mainEntity) && schema.mainEntity.length >= 4);
+  assert.ok(html.includes("userFunding") && html.includes("funding_payment"));
+  assert.ok(html.includes("Label=reward") && html.includes("Label=cost"));
+  assert.ok(html.includes("Type=Income") && html.includes("Type=Investment Loss"));
+  assert.ok(html.includes("/hyperliquid-tax-export"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=awaken"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=koinly"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=coinledger"));
+
+  const hlToolHtml = fs.readFileSync(path.join(ROOT_DIR, "public", "hyperliquid-tax-export.html"), "utf8");
+  assert.ok(hlToolHtml.includes("/hyperliquid-funding-tax"));
+
+  const indexJs = fs.readFileSync(path.join(ROOT_DIR, "index.js"), "utf8");
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "vercel.json"), "utf8"));
+  const sitemap = fs.readFileSync(path.join(ROOT_DIR, "public", "sitemap.xml"), "utf8");
+  const llms = fs.readFileSync(path.join(ROOT_DIR, "public", "llms.txt"), "utf8");
+
+  assert.ok(indexJs.includes('"/hyperliquid-funding-tax"'));
+  assert.ok(vercelJson.rewrites.some((r) => r.source === "/hyperliquid-funding-tax" && r.destination === "/hyperliquid-funding-tax.html"));
+  assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/hyperliquid-funding-tax"));
+  assert.ok(llms.includes("https://polylens-zeta.vercel.app/hyperliquid-funding-tax"));
+});
