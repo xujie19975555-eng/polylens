@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-22 — v3.8.1 Hyperliquid Tax-Loss Harvesting SEO Guide
+- **New SEO Guide (`public/hyperliquid-tax-loss-harvesting.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-tax-loss-harvesting` explaining how Hyperliquid `clearinghouseState` `assetPositions` (`unrealizedPnl < -0.01`) are flagged in `Harvest CSV`, why underwater perpetual positions must be closed on-chain before December 31 (23:59:59 UTC) to offset 2026 realized gains, and how closed losses (`netPnlUsdc = closedPnl - feeUsdc`) export across IRS Form 8949 (`Proceeds = $0.00`, `Cost or Other Basis = |netPnlUsdc|`), TurboTax V042 TXF (`N711`), Awaken Tax (`Tag=close_position`), Koinly (`Label=realized gain`), and CoinLedger (`Type=Investment Loss`), with sample links (`/api/hl-tax-sample?format=harvest|form8949|txf|awaken|koinly|coinledger`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Cross-linked `/hyperliquid-tax-loss-harvesting` in `public/hyperliquid-tax-export.html`, `public/hyperliquid-perps-tax.html`, and `public/hyperliquid-funding-tax.html` footers.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added route, `vercel.json` rewrite, `sitemap.xml`, `llms.txt`, footer cross-link, and `FAQPage` JSON-LD assertions for `public/hyperliquid-tax-loss-harvesting.html` (`82/82` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-22.md`, `ops/drafts/2026-12-22.md`):**
+  - Shipped commit `8829ad0` to `origin main`, verified `verify-live.mjs --expect-head` (`30/30` passed, exit 0) and `GET /hyperliquid-tax-loss-harvesting` (`200`).
+  - Marked `hyperliquid-tax-loss-harvesting-seo` as `done` and added `hyperliquid-vs-cex-perps-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-19 — v3.8.0 Hyperliquid Hourly Funding Rate Tax SEO Guide
 - **New SEO Guide (`public/hyperliquid-funding-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/hyperliquid-funding-tax` explaining how Hyperliquid hourly `userFunding` settlements (positive `Funding Received` vs negative `Funding Paid`) stay separate from `userFillsByTime` `PERP_CLOSE` trade PnL and map across Awaken Tax CSV (`Tag=funding_payment`), Koinly CSV (`Label=reward` / `Label=cost`), CoinLedger CSV (`Type=Income` / `Type=Investment Loss`), Accountant CSV (`Event Type=FUNDING`), and `CPA Summary TXT` (`netFundingUsdc`) while staying excluded from IRS Form 8949 / TurboTax `N711` capital disposals, with sample CSV links (`/api/hl-tax-sample?format=awaken|koinly|coinledger`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
