@@ -1053,3 +1053,31 @@ test("hyperliquid-funding-tax SEO page is wired into routes, sitemap, llms, and 
   assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/hyperliquid-funding-tax"));
   assert.ok(llms.includes("https://polylens-zeta.vercel.app/hyperliquid-funding-tax"));
 });
+
+test("hyperliquid-tax-loss-harvesting SEO page is wired into routes, sitemap, llms, and valid FAQ JSON-LD", () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, "public", "hyperliquid-tax-loss-harvesting.html"), "utf8");
+  const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ld, "Missing JSON-LD script in hyperliquid-tax-loss-harvesting.html");
+  const schema = JSON.parse(ld[1]);
+  assert.equal(schema["@type"], "FAQPage");
+  assert.ok(Array.isArray(schema.mainEntity) && schema.mainEntity.length >= 4);
+  assert.ok(html.includes("clearinghouseState") && html.includes("Dec 31"));
+  assert.ok(html.includes("Form 8949") && html.includes("Awaken") && html.includes("Koinly") && html.includes("TurboTax"));
+  assert.ok(html.includes("/hyperliquid-tax-export"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=harvest"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=form8949"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=txf"));
+
+  const hlToolHtml = fs.readFileSync(path.join(ROOT_DIR, "public", "hyperliquid-tax-export.html"), "utf8");
+  assert.ok(hlToolHtml.includes("/hyperliquid-tax-loss-harvesting"));
+
+  const indexJs = fs.readFileSync(path.join(ROOT_DIR, "index.js"), "utf8");
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "vercel.json"), "utf8"));
+  const sitemap = fs.readFileSync(path.join(ROOT_DIR, "public", "sitemap.xml"), "utf8");
+  const llms = fs.readFileSync(path.join(ROOT_DIR, "public", "llms.txt"), "utf8");
+
+  assert.ok(indexJs.includes('"/hyperliquid-tax-loss-harvesting"'));
+  assert.ok(vercelJson.rewrites.some((r) => r.source === "/hyperliquid-tax-loss-harvesting" && r.destination === "/hyperliquid-tax-loss-harvesting.html"));
+  assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/hyperliquid-tax-loss-harvesting"));
+  assert.ok(llms.includes("https://polylens-zeta.vercel.app/hyperliquid-tax-loss-harvesting"));
+});
