@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-23 — v3.8.2 Hyperliquid Form 8949 & Schedule D Tax SEO Guide
+- **New SEO Guide (`public/hyperliquid-form-8949-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-form-8949-tax` explaining how Hyperliquid `userFillsByTime` `PERP_CLOSE` events map onto IRS Form 8949 & Schedule D Part I (`Proceeds = netPnlUsdc`, `Cost or Other Basis = 0.00` for winning closes; `Proceeds = 0.00`, `Cost or Other Basis = |netPnlUsdc|` for losing closes, `Term = Short-Term`, net of USDC fees via `netPnlUsdc = closedPnl - feeUsdc`), and why hourly `userFunding` settlements stay excluded from Form 8949 / TurboTax V042 `N711` TXF while isolated in `netFundingUsdc`, `CPA Summary TXT`, `Accountant CSV`, Awaken (`funding_payment`), Koinly (`reward`/`cost`), and CoinLedger (`Income`/`Investment Loss`), with sample links (`/api/hl-tax-sample?format=form8949|txf|koinly`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Cross-linked `/hyperliquid-form-8949-tax` in `public/hyperliquid-tax-export.html`, `public/hyperliquid-perps-tax.html`, `public/hyperliquid-funding-tax.html`, and `public/hyperliquid-tax-loss-harvesting.html` footers.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added route, `vercel.json` rewrite, `sitemap.xml`, `llms.txt`, Hyperliquid cluster footer cross-link, and `FAQPage` JSON-LD assertions for `public/hyperliquid-form-8949-tax.html` (`83/83` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-23.md`, `ops/drafts/2026-12-23.md`):**
+  - Shipped commit `6088909` to `origin main`, verified `verify-live.mjs --expect-head` (`30/30` passed, exit 0) and `GET /hyperliquid-form-8949-tax` (`200`).
+  - Marked `hyperliquid-form-8949-tax-seo` as `done` and added `hyperliquid-spot-vs-perps-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-22 — v3.8.1 Hyperliquid Tax-Loss Harvesting SEO Guide
 - **New SEO Guide (`public/hyperliquid-tax-loss-harvesting.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/hyperliquid-tax-loss-harvesting` explaining how Hyperliquid `clearinghouseState` `assetPositions` (`unrealizedPnl < -0.01`) are flagged in `Harvest CSV`, why underwater perpetual positions must be closed on-chain before December 31 (23:59:59 UTC) to offset 2026 realized gains, and how closed losses (`netPnlUsdc = closedPnl - feeUsdc`) export across IRS Form 8949 (`Proceeds = $0.00`, `Cost or Other Basis = |netPnlUsdc|`), TurboTax V042 TXF (`N711`), Awaken Tax (`Tag=close_position`), Koinly (`Label=realized gain`), and CoinLedger (`Type=Investment Loss`), with sample links (`/api/hl-tax-sample?format=harvest|form8949|txf|awaken|koinly|coinledger`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
