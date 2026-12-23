@@ -8,6 +8,7 @@
     { "source": "/hyperliquid-perps-tax", "destination": "/hyperliquid-perps-tax.html" },
     { "source": "/hyperliquid-funding-tax", "destination": "/hyperliquid-funding-tax.html" },
     { "source": "/hyperliquid-tax-loss-harvesting", "destination": "/hyperliquid-tax-loss-harvesting.html" },
+    { "source": "/hyperliquid-form-8949-tax", "destination": "/hyperliquid-form-8949-tax.html" },
     { "source": "/x402-data", "destination": "/x402-data.html" },
     { "source": "/polymarket-tax-csv-koinly", "destination": "/polymarket-tax-csv-koinly.html" },
     { "source": "/polymarket-form-8949-tax", "destination": "/polymarket-form-8949-tax.html" },

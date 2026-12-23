@@ -1081,3 +1081,38 @@ test("hyperliquid-tax-loss-harvesting SEO page is wired into routes, sitemap, ll
   assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/hyperliquid-tax-loss-harvesting"));
   assert.ok(llms.includes("https://polylens-zeta.vercel.app/hyperliquid-tax-loss-harvesting"));
 });
+
+test("hyperliquid-form-8949-tax SEO page is wired into routes, sitemap, llms, footers, and valid FAQ JSON-LD", () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, "public", "hyperliquid-form-8949-tax.html"), "utf8");
+  const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ld, "Missing JSON-LD script in hyperliquid-form-8949-tax.html");
+  const schema = JSON.parse(ld[1]);
+  assert.equal(schema["@type"], "FAQPage");
+  assert.ok(Array.isArray(schema.mainEntity) && schema.mainEntity.length >= 4);
+  assert.ok(html.includes("PERP_CLOSE") && html.includes("userFunding"));
+  assert.ok(html.includes("Schedule D") && html.includes("Form 8949"));
+  assert.ok(html.includes("netPnlUsdc") && html.includes("N711"));
+  assert.ok(html.includes("/hyperliquid-tax-export"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=form8949"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=txf"));
+
+  for (const hlFile of [
+    "hyperliquid-tax-export.html",
+    "hyperliquid-perps-tax.html",
+    "hyperliquid-funding-tax.html",
+    "hyperliquid-tax-loss-harvesting.html",
+  ]) {
+    const hlHtml = fs.readFileSync(path.join(ROOT_DIR, "public", hlFile), "utf8");
+    assert.ok(hlHtml.includes("/hyperliquid-form-8949-tax"), `Missing /hyperliquid-form-8949-tax link in ${hlFile}`);
+  }
+
+  const indexJs = fs.readFileSync(path.join(ROOT_DIR, "index.js"), "utf8");
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "vercel.json"), "utf8"));
+  const sitemap = fs.readFileSync(path.join(ROOT_DIR, "public", "sitemap.xml"), "utf8");
+  const llms = fs.readFileSync(path.join(ROOT_DIR, "public", "llms.txt"), "utf8");
+
+  assert.ok(indexJs.includes('"/hyperliquid-form-8949-tax"'));
+  assert.ok(vercelJson.rewrites.some((r) => r.source === "/hyperliquid-form-8949-tax" && r.destination === "/hyperliquid-form-8949-tax.html"));
+  assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/hyperliquid-form-8949-tax"));
+  assert.ok(llms.includes("https://polylens-zeta.vercel.app/hyperliquid-form-8949-tax"));
+});
