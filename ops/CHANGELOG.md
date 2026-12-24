@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-24 — v3.8.3 Hyperliquid Koinly & Awaken Tax CSV SEO Guide
+- **New SEO Guide (`public/hyperliquid-koinly-awaken-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-koinly-awaken-tax` explaining Hyperliquid `userFillsByTime` `PERP_CLOSE` and hourly `userFunding` mapping across Koinly (`Label=realized gain`, `Label=reward`, `Label=cost`, `YYYY-MM-DD HH:MM:SS UTC`) and Awaken Tax (`Tag=close_position`, `Tag=funding_payment`, `MM/DD/YYYY HH:MM:SS UTC`), with USDC fee deduction (`netPnlUsdc = closedPnl - feeUsdc`), sample links (`/api/hl-tax-sample?format=koinly|awaken|form8949`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Cross-linked `/hyperliquid-koinly-awaken-tax` in `public/hyperliquid-tax-export.html`, `public/hyperliquid-perps-tax.html`, `public/hyperliquid-funding-tax.html`, `public/hyperliquid-tax-loss-harvesting.html`, and `public/hyperliquid-form-8949-tax.html` footers.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added route, `vercel.json` rewrite, `sitemap.xml`, `llms.txt`, Hyperliquid cluster footer cross-link, and `FAQPage` JSON-LD assertions for `public/hyperliquid-koinly-awaken-tax.html` (`84/84` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-24.md`, `ops/drafts/2026-12-24.md`):**
+  - Shipped commit `9b5218c` to `origin main`, verified `verify-live.mjs --expect-head` (`30/30` passed, exit 0) and `GET /hyperliquid-koinly-awaken-tax` (`200`).
+  - Marked `hyperliquid-koinly-awaken-tax-seo` as `done` and added `hyperliquid-liquidations-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-23 — v3.8.2 Hyperliquid Form 8949 & Schedule D Tax SEO Guide
 - **New SEO Guide (`public/hyperliquid-form-8949-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/hyperliquid-form-8949-tax` explaining how Hyperliquid `userFillsByTime` `PERP_CLOSE` events map onto IRS Form 8949 & Schedule D Part I (`Proceeds = netPnlUsdc`, `Cost or Other Basis = 0.00` for winning closes; `Proceeds = 0.00`, `Cost or Other Basis = |netPnlUsdc|` for losing closes, `Term = Short-Term`, net of USDC fees via `netPnlUsdc = closedPnl - feeUsdc`), and why hourly `userFunding` settlements stay excluded from Form 8949 / TurboTax V042 `N711` TXF while isolated in `netFundingUsdc`, `CPA Summary TXT`, `Accountant CSV`, Awaken (`funding_payment`), Koinly (`reward`/`cost`), and CoinLedger (`Income`/`Investment Loss`), with sample links (`/api/hl-tax-sample?format=form8949|txf|koinly`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
