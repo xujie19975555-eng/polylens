@@ -10,6 +10,7 @@
 > Hyperliquid Tax-Loss Harvesting Guide: https://polylens-zeta.vercel.app/hyperliquid-tax-loss-harvesting
 > Hyperliquid Form 8949 Tax Guide: https://polylens-zeta.vercel.app/hyperliquid-form-8949-tax
 > Hyperliquid Koinly & Awaken CSV Guide: https://polylens-zeta.vercel.app/hyperliquid-koinly-awaken-tax
+> Hyperliquid TurboTax TXF & CoinLedger Guide: https://polylens-zeta.vercel.app/hyperliquid-turbotax-txf
 > Zero-KYC x402 B2B Data APIs ($0.02 USDC/call): https://polylens-zeta.vercel.app/x402-data
 > x402 Data Catalog JSON: https://polylens-zeta.vercel.app/api/x402/catalog
 > Koinly CSV Guide: https://polylens-zeta.vercel.app/polymarket-tax-csv-koinly

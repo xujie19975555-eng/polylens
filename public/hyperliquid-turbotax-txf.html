@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid TurboTax TXF &amp; CoinLedger CSV Guide (2026 Perps Tax) — PolyLens</title>
+  <meta name="description" content="How to import 2026 Hyperliquid perpetuals into TurboTax Desktop (.txf V042) and CoinLedger Universal CSV: map PERP_CLOSE N711/N713 records, separate hourly userFunding into Income/Investment Loss, and download free sample files." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/hyperliquid-turbotax-txf" />
+  <meta property="og:title" content="Hyperliquid TurboTax TXF &amp; CoinLedger CSV Guide (2026 Perps Tax)" />
+  <meta property="og:description" content="Export Hyperliquid userFillsByTime closes into TurboTax Desktop V042 .TXF (N711) and CoinLedger Universal CSV (Income / Investment Loss) with USDC fees deducted." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does PolyLens format Hyperliquid perpetual closes into TurboTax Desktop V042 TXF?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PolyLens serializes every Hyperliquid userFillsByTime PERP_CLOSE event into a standard V042 TXF block (header APolyLens-HL) using tax-line code N711 for short-term disposals (whereas standard TXF uses N713 for long-term holdings). Winning closes set cost basis to $0.00 and proceeds to netPnlUsdc (closedPnl minus USDC execution fee), while losing closes set cost basis to |netPnlUsdc| and proceeds to $0.00."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are hourly userFunding payments included in TurboTax TXF or CoinLedger Universal CSV?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Hourly userFunding settlements are excluded from Form 8949 / TurboTax TXF capital disposal N711 blocks so ordinary funding cashflows do not mix with Schedule D trades. In CoinLedger Universal CSV, both PERP_CLOSE and hourly userFunding events are exported as Type=Income (positive USDC) and Type=Investment Loss (negative USDC) under Exchange/Wallet=Hyperliquid."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I import the downloaded .txf or CoinLedger CSV into TurboTax Desktop or TurboTax Online?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "For TurboTax Desktop (Premier or Home & Business), select File -> Import -> From Accounting Software / TXF File and choose the downloaded .txf file. For TurboTax Online, import via CoinLedger Universal CSV or enter your Schedule D Part I totals directly from the included CPA Summary TXT and Form 8949 CSV."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I combine main, subaccount, and vault addresses into one Hyperliquid TXF or CoinLedger export?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Enter up to 5 comma-separated Hyperliquid L1 addresses on /hyperliquid-tax-export to preview 2026 realized PnL, funding, and fees free, then unlock the unified TurboTax V042 TXF, CoinLedger, Form 8949, Koinly, Awaken, and CPA Summary bundle for 15 USDC (1 wallet) or 29 USDC (2-5 wallets)."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">HYPERLIQUID TURBOTAX TXF &amp; COINLEDGER</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn active" style="text-decoration:none;">HL Tax CSV (15 USDC)</a>
+        <a href="/x402-data" class="nav-btn" style="text-decoration:none; color: var(--accent-2); font-weight:700;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Hyperliquid L1 · V042 TXF (N711/N713) · CoinLedger Universal CSV</div>
+        <h1>2026 <span class="gradient-text">Hyperliquid TurboTax TXF</span> &amp; CoinLedger CSV Guide</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Import Hyperliquid L1 perpetual closes directly into <strong>TurboTax Desktop</strong> via a compliant <code>V042</code> <code>.txf</code> file, or upload all realized PnL and hourly <code>userFunding</code> settlements into <strong>CoinLedger</strong> (and TurboTax Online) with USDC execution fees already deducted.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Preview Hyperliquid 2026 TXF &amp; CSV Free →</a>
+          <a href="/api/hl-tax-sample?format=txf" download="polylens-hl-sample-turbotax.txf" class="btn-secondary" style="text-decoration:none;">Sample TurboTax .TXF</a>
+          <a href="/api/hl-tax-sample?format=coinledger" download="polylens-hl-sample-coinledger.csv" class="btn-secondary" style="text-decoration:none;">Sample CoinLedger CSV</a>
+          <a href="/api/hl-tax-sample?format=form8949" download="polylens-hl-sample-form8949.csv" class="btn-ghost" style="text-decoration:none;">Sample Form 8949 CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. TurboTax V042 .TXF vs. CoinLedger Universal CSV for Hyperliquid</h2>
+        <p>
+          Hyperliquid perpetuals settle realized PnL and hourly funding in <code>USDC</code> without issuing an IRS 1099-B or 1099-DA. Depending on whether you file in <strong>TurboTax Desktop</strong> or sync through <strong>CoinLedger / TurboTax Online</strong>, PolyLens formats the same audited <code>userFillsByTime</code> + <code>userFunding</code> ledger into both schemas:
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>TurboTax Desktop (<code>V042 .TXF</code>)</th>
+              <th>CoinLedger Universal CSV</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Events Included</strong></td>
+              <td><code>PERP_CLOSE</code> capital settlements only (<code>N711</code> short-term; standard TXF uses <code>N713</code> for long-term)</td>
+              <td>Both <code>PERP_CLOSE</code> &amp; hourly <code>userFunding</code> settlements</td>
+            </tr>
+            <tr>
+              <td><strong>Timestamp Format</strong></td>
+              <td><code>MM/DD/YYYY</code> (<code>D04/05/2026</code>)</td>
+              <td><code>MM/DD/YYYY HH:MM:SS</code> UTC (<code>Date (UTC)</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Winning Net PnL</strong></td>
+              <td>Cost <code>$0.00</code>, Proceeds <code>$netPnlUsdc</code> (<code>closedPnl - feeUsdc</code>)</td>
+              <td><code>Type=Income</code>, <code>Received Currency=USDC</code>, positive amount</td>
+            </tr>
+            <tr>
+              <td><strong>Losing Net PnL / Funding Paid</strong></td>
+              <td>Cost <code>$|netPnlUsdc|</code>, Proceeds <code>$0.00</code> (deductible loss)</td>
+              <td><code>Type=Investment Loss</code>, <code>Sent Currency=USDC</code>, positive abs amount</td>
+            </tr>
+            <tr>
+              <td><strong>Exchange / Header Tag</strong></td>
+              <td>Header <code>APolyLens-HL</code>, records delimited by <code>^</code></td>
+              <td><code>Exchange/Wallet=Hyperliquid</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Exact Sample Schemas (<code>/api/hl-tax-sample?format=txf|coinledger</code>)</h2>
+        <p>
+          Verify both formats before unlocking. Notice how TXF <code>V042</code> emits only closed perpetual trades (<code>N711</code>) while CoinLedger captures the hourly <code>BTC-PERP</code> funding outflow (<code>-14.35 USDC</code>) alongside every perp close:
+        </p>
+        <div class="code-sample"># TurboTax Desktop V042 TXF (/api/hl-tax-sample?format=txf)
+V042
+APolyLens-HL
+D12/06/2026
+^
+TD
+N711
+C1
+L1
+PSOL-PERP Close Short (20.0000 @ 215)
+D04/05/2026
+D04/05/2026
+$0.00
+$160.65
+^
+TD
+N711
+C1
+L1
+PETH-PERP Close Long (4.0000 @ 3120)
+D03/18/2026
+D03/18/2026
+$190.20
+$0.00
+^
+
+# CoinLedger Universal CSV (/api/hl-tax-sample?format=coinledger)
+Date (UTC),Type,Received Currency,Received Amount,Sent Currency,Sent Amount,Fee Currency,Fee Amount,Exchange/Wallet
+04/06/2026 00:00:00,Investment Loss,,,USDC,14.35,,,Hyperliquid
+04/05/2026 20:10:00,Income,USDC,160.65,,,,,Hyperliquid
+03/18/2026 09:45:00,Investment Loss,,,USDC,190.20,,,Hyperliquid
+02/10/2026 14:20:00,Income,USDC,412.40,,,,,Hyperliquid</div>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Step-by-Step Import for TurboTax Desktop &amp; CoinLedger</h2>
+        <ol>
+          <li><strong>Scan up to 5 Hyperliquid addresses free:</strong> Paste your main wallet (plus any subaccounts or vaults) on <a href="/hyperliquid-tax-export">/hyperliquid-tax-export</a> to inspect 2026 realized PnL, fees, hourly funding, and underwater harvest candidates with zero signup.</li>
+          <li><strong>Download and test the free samples:</strong> Try <a href="/api/hl-tax-sample?format=txf">polylens-hl-sample-turbotax.txf</a> or <a href="/api/hl-tax-sample?format=coinledger">polylens-hl-sample-coinledger.csv</a> first to confirm clean parsing in your tax software.</li>
+          <li><strong>Import into TurboTax Desktop:</strong> Unlock the full bundle (<strong>15 USDC</strong> single wallet / <strong>29 USDC</strong> 2–5 wallets on Base or Polygon), save the <code>.txf</code> file, and go to <em>File → Import → From Accounting Software / TXF File</em> in TurboTax Desktop Premier or Home &amp; Business. Report net hourly funding from the included <strong>CPA Summary TXT</strong> alongside your return.</li>
+          <li><strong>Or upload to CoinLedger / TurboTax Online:</strong> Create a manual <em>Hyperliquid</em> wallet in CoinLedger, upload the CoinLedger Universal CSV, and export directly into TurboTax Online or your CPA's Form 8949 workflow.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens prepares informational transaction ledgers from public Hyperliquid L1 endpoints and does not provide tax, legal, or CPA advice. Consult a qualified tax professional regarding perpetual futures reporting, TXF N711/N713 codes, and funding income classification.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Generate 2026 Hyperliquid TXF &amp; CoinLedger CSV →</a>
+          <a href="/hyperliquid-form-8949-tax" class="btn-secondary" style="text-decoration:none;">Hyperliquid Form 8949 Guide</a>
+          <a href="/hyperliquid-koinly-awaken-tax" class="btn-ghost" style="text-decoration:none;">Koinly &amp; Awaken Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Hyperliquid and PolyLens Tax Guides">
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+      <a href="/hyperliquid-perps-tax">Hyperliquid Perps Tax Guide</a>
+      <a href="/hyperliquid-funding-tax">Hyperliquid Funding Tax Guide</a>
+      <a href="/hyperliquid-tax-loss-harvesting">HL Tax-Loss Harvesting</a>
+      <a href="/hyperliquid-form-8949-tax">HL Form 8949 Guide</a>
+      <a href="/hyperliquid-koinly-awaken-tax">HL Koinly &amp; Awaken Guide</a>
+      <a href="/hyperliquid-turbotax-txf">HL TurboTax TXF &amp; CoinLedger</a>
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-tax-loss-harvesting">Polymarket Loss Harvesting</a>
+      <a href="/x402-data">x402 Data APIs</a>
+      <a href="/">Wallet Audit</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Hyperliquid TurboTax TXF &amp; CoinLedger Guide · Informational perp &amp; funding ledger (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>
