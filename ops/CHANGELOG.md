@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-26 — v3.8.4 Hyperliquid TurboTax TXF & CoinLedger Tax SEO Guide
+- **New SEO Guide (`public/hyperliquid-turbotax-txf.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-turbotax-txf` explaining Hyperliquid `userFillsByTime` `PERP_CLOSE` serialization into TurboTax Desktop `V042` `.TXF` (`N711` short-term vs standard `N713` long-term, `APolyLens-HL`, `netPnlUsdc = closedPnl - feeUsdc`) and CoinLedger Universal CSV (`Type=Income`, `Type=Investment Loss`, `Exchange/Wallet=Hyperliquid`, `MM/DD/YYYY HH:MM:SS` UTC) including hourly `userFunding`, with sample links (`/api/hl-tax-sample?format=txf|coinledger|form8949`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Cross-linked `/hyperliquid-turbotax-txf` in `public/hyperliquid-tax-export.html`, `public/hyperliquid-perps-tax.html`, `public/hyperliquid-funding-tax.html`, `public/hyperliquid-tax-loss-harvesting.html`, `public/hyperliquid-form-8949-tax.html`, and `public/hyperliquid-koinly-awaken-tax.html` footers.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added route, `vercel.json` rewrite, `sitemap.xml`, `llms.txt`, Hyperliquid cluster footer cross-link, and `FAQPage` JSON-LD assertions for `public/hyperliquid-turbotax-txf.html` (`85/85` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-26.md`, `ops/drafts/2026-12-26.md`):**
+  - Shipped commit `95eb94e` to `origin main`, verified `verify-live.mjs --expect-head` (`30/30` passed, exit 0) and `GET /hyperliquid-turbotax-txf` (`200`).
+  - Marked `hyperliquid-turbotax-txf-seo` as `done` and added `hyperliquid-hype-staking-rewards-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-24 — v3.8.3 Hyperliquid Koinly & Awaken Tax CSV SEO Guide
 - **New SEO Guide (`public/hyperliquid-koinly-awaken-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/hyperliquid-koinly-awaken-tax` explaining Hyperliquid `userFillsByTime` `PERP_CLOSE` and hourly `userFunding` mapping across Koinly (`Label=realized gain`, `Label=reward`, `Label=cost`, `YYYY-MM-DD HH:MM:SS UTC`) and Awaken Tax (`Tag=close_position`, `Tag=funding_payment`, `MM/DD/YYYY HH:MM:SS UTC`), with USDC fee deduction (`netPnlUsdc = closedPnl - feeUsdc`), sample links (`/api/hl-tax-sample?format=koinly|awaken|form8949`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
