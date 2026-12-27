@@ -1187,3 +1187,42 @@ test("hyperliquid-turbotax-txf SEO page is wired into routes, sitemap, llms, foo
   assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/hyperliquid-turbotax-txf"));
   assert.ok(llms.includes("https://polylens-zeta.vercel.app/hyperliquid-turbotax-txf"));
 });
+
+test("hyperliquid-fee-deduction-tax SEO page is wired into routes, sitemap, llms, footers, and valid FAQ JSON-LD", () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, "public", "hyperliquid-fee-deduction-tax.html"), "utf8");
+  const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ld, "Missing JSON-LD script in hyperliquid-fee-deduction-tax.html");
+  const schema = JSON.parse(ld[1]);
+  assert.equal(schema["@type"], "FAQPage");
+  assert.ok(Array.isArray(schema.mainEntity) && schema.mainEntity.length >= 4);
+  assert.ok(html.includes("netPnlUsdc") && html.includes("feeUsdc") && html.includes("totalFeesUsdc"));
+  assert.ok(html.includes("Koinly") && html.includes("Awaken") && html.includes("CoinLedger") && html.includes("Form 8949") && html.includes("TXF"));
+  assert.ok(html.includes("/hyperliquid-tax-export"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=form8949"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=awaken"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=koinly"));
+  assert.ok(html.includes("/api/hl-tax-sample?format=txf"));
+
+  for (const hlFile of [
+    "hyperliquid-tax-export.html",
+    "hyperliquid-perps-tax.html",
+    "hyperliquid-funding-tax.html",
+    "hyperliquid-tax-loss-harvesting.html",
+    "hyperliquid-form-8949-tax.html",
+    "hyperliquid-koinly-awaken-tax.html",
+    "hyperliquid-turbotax-txf.html",
+  ]) {
+    const hlHtml = fs.readFileSync(path.join(ROOT_DIR, "public", hlFile), "utf8");
+    assert.ok(hlHtml.includes("/hyperliquid-fee-deduction-tax"), `Missing /hyperliquid-fee-deduction-tax link in ${hlFile}`);
+  }
+
+  const indexJs = fs.readFileSync(path.join(ROOT_DIR, "index.js"), "utf8");
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "vercel.json"), "utf8"));
+  const sitemap = fs.readFileSync(path.join(ROOT_DIR, "public", "sitemap.xml"), "utf8");
+  const llms = fs.readFileSync(path.join(ROOT_DIR, "public", "llms.txt"), "utf8");
+
+  assert.ok(indexJs.includes('"/hyperliquid-fee-deduction-tax"'));
+  assert.ok(vercelJson.rewrites.some((r) => r.source === "/hyperliquid-fee-deduction-tax" && r.destination === "/hyperliquid-fee-deduction-tax.html"));
+  assert.ok(sitemap.includes("https://polylens-zeta.vercel.app/hyperliquid-fee-deduction-tax"));
+  assert.ok(llms.includes("https://polylens-zeta.vercel.app/hyperliquid-fee-deduction-tax"));
+});
