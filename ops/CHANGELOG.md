@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-27 — v3.8.5 Hyperliquid Fee Deduction Tax SEO Guide
+- **New SEO Guide (`public/hyperliquid-fee-deduction-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-fee-deduction-tax` explaining how Hyperliquid `userFillsByTime` perp execution and builder fees (`fee` when `feeToken="USDC"`) reduce taxable proceeds and increase deductible losses (`netPnlUsdc = closedPnl - feeUsdc`) across IRS Form 8949, TurboTax `V042` `.TXF` (`N711`), Koinly (`Label=realized gain`), Awaken (`Tag=close_position`, itemized `Fee`), CoinLedger (`Type=Income` / `Investment Loss`), and Accountant Detailed CSV, while reporting all-fill entry + closing USDC fees in `totalFeesUsdc` and `CPA Summary TXT` without double-counting, with sample links (`/api/hl-tax-sample?format=form8949|awaken|koinly|txf`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Cross-linked `/hyperliquid-fee-deduction-tax` in `public/hyperliquid-tax-export.html`, `public/hyperliquid-perps-tax.html`, `public/hyperliquid-funding-tax.html`, `public/hyperliquid-tax-loss-harvesting.html`, `public/hyperliquid-form-8949-tax.html`, `public/hyperliquid-koinly-awaken-tax.html`, and `public/hyperliquid-turbotax-txf.html` footers.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added route, `vercel.json` rewrite, `sitemap.xml`, `llms.txt`, Hyperliquid cluster footer cross-link, and `FAQPage` JSON-LD assertions for `public/hyperliquid-fee-deduction-tax.html` (`86/86` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-27.md`, `ops/drafts/2026-12-27.md`):**
+  - Shipped commit `ff485aa` to `origin main`, verified `verify-live.mjs --expect-head` (`30/30` passed, exit 0) and `GET /hyperliquid-fee-deduction-tax` (`200`).
+  - Marked `hyperliquid-fee-deduction-tax-seo` as `done` and added `hyperliquid-bridge-arb-deposits-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-26 — v3.8.4 Hyperliquid TurboTax TXF & CoinLedger Tax SEO Guide
 - **New SEO Guide (`public/hyperliquid-turbotax-txf.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/hyperliquid-turbotax-txf` explaining Hyperliquid `userFillsByTime` `PERP_CLOSE` serialization into TurboTax Desktop `V042` `.TXF` (`N711` short-term vs standard `N713` long-term, `APolyLens-HL`, `netPnlUsdc = closedPnl - feeUsdc`) and CoinLedger Universal CSV (`Type=Income`, `Type=Investment Loss`, `Exchange/Wallet=Hyperliquid`, `MM/DD/YYYY HH:MM:SS` UTC) including hourly `userFunding`, with sample links (`/api/hl-tax-sample?format=txf|coinledger|form8949`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
