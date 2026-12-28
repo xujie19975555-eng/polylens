@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-28 — v3.8.6 Hyperliquid Subaccounts & Vaults Multi-Wallet Tax SEO Guide
+- **New SEO Guide (`public/hyperliquid-subaccounts-vaults-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-subaccounts-vaults-tax` explaining why Hyperliquid L1 main wallets, subaccounts, and vault addresses settle `userFillsByTime`, hourly `userFunding`, and `clearinghouseState` separately under distinct `0x` addresses, and how PolyLens deduplicates and merges up to 5 comma-separated addresses concurrently into one chronological 2026 ledger (`15 USDC` single wallet / `29 USDC` 2–5 wallet bundle) across Form 8949, TurboTax `V042` `.TXF`, Koinly, Awaken, CoinLedger, Accountant CSV, Harvest CSV, and `CPA Summary TXT` with sample links (`/api/hl-tax-sample?format=form8949|awaken|koinly|txf`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Cross-linked `/hyperliquid-subaccounts-vaults-tax` in `public/hyperliquid-tax-export.html`, `public/hyperliquid-perps-tax.html`, `public/hyperliquid-funding-tax.html`, `public/hyperliquid-tax-loss-harvesting.html`, `public/hyperliquid-form-8949-tax.html`, `public/hyperliquid-koinly-awaken-tax.html`, `public/hyperliquid-turbotax-txf.html`, and `public/hyperliquid-fee-deduction-tax.html` footers.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added route, `vercel.json` rewrite, `sitemap.xml`, `llms.txt`, Hyperliquid cluster footer cross-link, and `FAQPage` JSON-LD assertions for `public/hyperliquid-subaccounts-vaults-tax.html` (`87/87` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-28.md`, `ops/drafts/2026-12-28.md`):**
+  - Shipped commit `d0d1659` to `origin main`, verified `verify-live.mjs --expect-head` (`30/30` passed, exit 0) and `GET /hyperliquid-subaccounts-vaults-tax` (`200`).
+  - Marked `hyperliquid-subaccounts-vaults-tax-seo` as `done` and added `hyperliquid-builder-codes-referral-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-27 — v3.8.5 Hyperliquid Fee Deduction Tax SEO Guide
 - **New SEO Guide (`public/hyperliquid-fee-deduction-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/hyperliquid-fee-deduction-tax` explaining how Hyperliquid `userFillsByTime` perp execution and builder fees (`fee` when `feeToken="USDC"`) reduce taxable proceeds and increase deductible losses (`netPnlUsdc = closedPnl - feeUsdc`) across IRS Form 8949, TurboTax `V042` `.TXF` (`N711`), Koinly (`Label=realized gain`), Awaken (`Tag=close_position`, itemized `Fee`), CoinLedger (`Type=Income` / `Investment Loss`), and Accountant Detailed CSV, while reporting all-fill entry + closing USDC fees in `totalFeesUsdc` and `CPA Summary TXT` without double-counting, with sample links (`/api/hl-tax-sample?format=form8949|awaken|koinly|txf`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
