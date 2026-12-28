@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid Subaccounts &amp; Vaults Tax Guide (2026 Multi-Wallet Merge) — PolyLens</title>
+  <meta name="description" content="How Hyperliquid main wallets, subaccounts, and vault addresses settle userFillsByTime and hourly userFunding separately—and how to merge up to 5 addresses into one 2026 Form 8949, Koinly, Awaken, CoinLedger, and TurboTax TXF ledger." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/hyperliquid-subaccounts-vaults-tax" />
+  <meta property="og:title" content="Hyperliquid Subaccounts &amp; Vaults Tax Guide (2026 Multi-Wallet Merge)" />
+  <meta property="og:description" content="Merge up to 5 Hyperliquid main wallets, subaccounts, and vaults into one unified 2026 perpetuals &amp; funding tax export (29 USDC 5-wallet bundle)." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Do Hyperliquid subaccounts and vaults appear under my main wallet on userFillsByTime and userFunding?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. On Hyperliquid L1, each subaccount and vault operates under its own 0x address on clearinghouseState, userFillsByTime, and userFunding. Exporting only your main wallet misses perp closes, trading fees, hourly funding payments, and underwater open positions held inside subaccounts or vaults."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How many Hyperliquid main, subaccount, and vault addresses can PolyLens merge into one 2026 tax ledger?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PolyLens accepts up to 5 comma-separated 0x addresses on /hyperliquid-tax-export, deduplicates any repeated addresses, fetches fills, hourly funding, and open clearinghouseState positions across every address in parallel, and merges them chronologically into a single unified 2026 tax export."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What does the 5-wallet Hyperliquid subaccount and vault bundle cost?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A single-wallet Hyperliquid 2026 tax export costs 15 USDC, and a multi-wallet bundle covering 2 to 5 main, subaccount, or vault addresses costs a flat 29 USDC on Base or Polygon. You can preview merged realized PnL, total fees, net funding, and harvestable losses for free before paying."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are internal USDC transfers between a Hyperliquid main wallet and its subaccounts taxed?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Moving USDC collateral between your own Hyperliquid main account and subaccounts is a non-taxable self-transfer. PolyLens exports realized PERP_CLOSE gains/losses (net of USDC fees), hourly FUNDING events, and CPA Summary TXT totals across all merged addresses without inflating income from internal collateral moves."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">HYPERLIQUID SUBACCOUNTS &amp; VAULTS TAX GUIDE</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn active" style="text-decoration:none;">HL Tax CSV (15 USDC)</a>
+        <a href="/x402-data" class="nav-btn" style="text-decoration:none; color: var(--accent-2); font-weight:700;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Hyperliquid L1 · Main + Subaccounts + Vaults · 5-Wallet Bundle</div>
+        <h1>2026 <span class="gradient-text">Hyperliquid Subaccounts &amp; Vaults</span> Tax Guide</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Hyperliquid subaccounts and vaults each settle <code>userFillsByTime</code> trades, <code>userFunding</code> hourly payments, and <code>clearinghouseState</code> open positions under separate <code>0x</code> addresses. Learn how to merge up to <strong>5 Hyperliquid addresses</strong> into one chronological 2026 ledger for <strong>Form 8949</strong>, <strong>TurboTax .TXF</strong>, <strong>Koinly</strong>, <strong>Awaken</strong>, and <strong>CoinLedger</strong>.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Merge Up to 5 HL Wallets Free →</a>
+          <a href="/api/hl-tax-sample?format=form8949" download="polylens-hl-sample-form8949.csv" class="btn-secondary" style="text-decoration:none;">Sample Form 8949 CSV</a>
+          <a href="/api/hl-tax-sample?format=awaken" download="polylens-hl-sample-awaken.csv" class="btn-secondary" style="text-decoration:none;">Sample Awaken CSV</a>
+          <a href="/api/hl-tax-sample?format=koinly" download="polylens-hl-sample-koinly.csv" class="btn-ghost" style="text-decoration:none;">Sample Koinly CSV</a>
+          <a href="/api/hl-tax-sample?format=txf" download="polylens-hl-sample-turbotax.txf" class="btn-ghost" style="text-decoration:none;">Sample TurboTax .TXF</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. Why Main-Wallet Exports Miss Subaccounts &amp; Vault Activity</h2>
+        <p>
+          Active Hyperliquid L1 traders routinely split strategies across a main wallet, directional or market-making <strong>subaccounts</strong>, and managed <strong>vault</strong> addresses. Because Hyperliquid indexes clearinghouse margins, fills, and funding per account address, querying only your main EOA leaves subaccount gains, losses, and deductible fees invisible.
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Account Type</th>
+              <th>L1 Settlement Scope</th>
+              <th>What Single-Address Exports Miss</th>
+              <th>PolyLens Multi-Wallet Merge</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Main Wallet</strong></td>
+              <td>Primary <code>userFillsByTime</code> &amp; <code>userFunding</code></td>
+              <td>Subaccount &amp; vault PnL omitted</td>
+              <td>Included as primary address in bundle</td>
+            </tr>
+            <tr>
+              <td><strong>Subaccounts (1–4)</strong></td>
+              <td>Dedicated <code>0x</code> address per subaccount</td>
+              <td>Isolated hedge losses &amp; hourly funding</td>
+              <td>Fetches &amp; merges fills, fees, funding, and open harvest positions</td>
+            </tr>
+            <tr>
+              <td><strong>Vault Addresses</strong></td>
+              <td>Separate vault <code>0x</code> clearinghouse ledger</td>
+              <td>Vault perp closes &amp; USDC execution fees</td>
+              <td>Combined chronologically in unified <code>events</code> &amp; <code>CPA Summary TXT</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. How PolyLens Merges Up to 5 Hyperliquid Addresses Cleanly</h2>
+        <p>
+          Paste comma-separated addresses into <a href="/hyperliquid-tax-export">/hyperliquid-tax-export</a> (or query <code>/api/hl-tax-preview?address=0xMain,0xSub1,0xSub2</code>). PolyLens normalizes and deduplicates addresses before merging:
+        </p>
+        <ul>
+          <li><strong>Address deduplication:</strong> Duplicate or mixed-case addresses in your comma-separated list are automatically normalized and counted once (up to <code>5</code> unique wallets per bundle).</li>
+          <li><strong>Parallel L1 ingestion:</strong> Each unique address queries <code>userFillsByTime</code>, hourly <code>userFunding</code>, and live <code>clearinghouseState</code> open positions concurrently.</li>
+          <li><strong>Chronological ledger &amp; totals:</strong> All <code>PERP_CLOSE</code> events (<code>netPnlUsdc = closedPnl - feeUsdc</code>) and hourly <code>FUNDING</code> events are sorted together by timestamp into one unified Form 8949, TurboTax V042 TXF, Koinly, Awaken, CoinLedger, Accountant CSV, Harvest CSV, and <code>CPA Summary TXT</code> bundle.</li>
+          <li><strong>No internal collateral noise:</strong> Moving USDC margin between your main account and subaccounts does not inflate realized trading PnL or ordinary funding totals.</li>
+        </ul>
+        <div class="code-sample"># Sample CPA Summary TXT header for a 3-address Hyperliquid bundle
+POLYLENS HYPERLIQUID PERPETUALS TAX SUMMARY
+Tax Year: 2026
+Wallets Covered (3): 0xmain..., 0xsub1..., 0xvault...
+
+ACCOUNTING &amp; TREATMENT
+- Realized perpetual closes aggregated per Hyperliquid L1 fills (net of USDC fees).
+- Hourly perpetual funding payments itemized separately as FUNDING events.
+- Short-Term treatment (&lt;= 1 year) applied on Form 8949 / TurboTax V042 TXF.</div>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Single-Wallet (15 USDC) vs. 5-Wallet Bundle (29 USDC)</h2>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Tier</th>
+              <th>Wallets Covered</th>
+              <th>Flat Fee (Base / Polygon USDC)</th>
+              <th>Included Files</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Free Preview</strong></td>
+              <td>1–5 addresses</td>
+              <td><strong>0 USDC</strong></td>
+              <td><code>netTradingPnlUsdc</code>, <code>netFundingUsdc</code>, <code>totalFeesUsdc</code>, harvestable loss count &amp; sample CSVs</td>
+            </tr>
+            <tr>
+              <td><strong>Single Wallet</strong></td>
+              <td>1 address</td>
+              <td><strong>15 USDC</strong></td>
+              <td>All 8 exports (Awaken, Koinly, Form 8949, CoinLedger, TurboTax TXF, Accountant CSV, Harvest CSV, CPA TXT)</td>
+            </tr>
+            <tr>
+              <td><strong>Multi-Wallet Bundle</strong></td>
+              <td>2–5 addresses (Main + Subaccounts/Vaults)</td>
+              <td><strong>29 USDC</strong></td>
+              <td>Unified merged ledger across all 2–5 addresses in all 8 formats + <code>Wallets Covered</code> CPA Summary</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>4. Step-by-Step: Merge Your Hyperliquid Subaccounts &amp; Vaults</h2>
+        <ol>
+          <li><strong>Collect your 0x addresses:</strong> Copy your main Hyperliquid wallet plus up to 4 subaccount or vault <code>0x</code> addresses from the Hyperliquid Portfolio / Subaccounts switcher.</li>
+          <li><strong>Run a free merged preview:</strong> Paste them comma-separated on <a href="/hyperliquid-tax-export">/hyperliquid-tax-export</a> to inspect combined <code>closingFillsCount</code>, <code>netTradingPnlUsdc</code>, <code>netFundingUsdc</code>, <code>totalFeesUsdc</code>, and underwater open harvest candidates.</li>
+          <li><strong>Verify your software schema:</strong> Download free sample files from <a href="/api/hl-tax-sample?format=form8949">Form 8949</a>, <a href="/api/hl-tax-sample?format=awaken">Awaken</a>, <a href="/api/hl-tax-sample?format=koinly">Koinly</a>, <a href="/api/hl-tax-sample?format=coinledger">CoinLedger</a>, or <a href="/api/hl-tax-sample?format=txf">TurboTax .TXF</a>.</li>
+          <li><strong>Unlock the 29 USDC bundle:</strong> Pay 29 USDC on Base or Polygon (or 15 USDC for 1 wallet) to download all 8 merged tax files plus the <code>CPA Summary TXT</code> listing every covered wallet.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens prepares informational transaction ledgers from public Hyperliquid L1 endpoints and does not provide tax, legal, or CPA advice. Consult a qualified tax professional regarding multi-account reporting, vault attribution, and perpetual futures tax treatment.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Merge Hyperliquid Subaccounts &amp; Vaults →</a>
+          <a href="/hyperliquid-fee-deduction-tax" class="btn-secondary" style="text-decoration:none;">HL Fee Deduction Guide</a>
+          <a href="/hyperliquid-form-8949-tax" class="btn-ghost" style="text-decoration:none;">HL Form 8949 Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Hyperliquid and PolyLens Tax Guides">
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+      <a href="/hyperliquid-perps-tax">Hyperliquid Perps Tax Guide</a>
+      <a href="/hyperliquid-funding-tax">Hyperliquid Funding Tax Guide</a>
+      <a href="/hyperliquid-tax-loss-harvesting">HL Tax-Loss Harvesting</a>
+      <a href="/hyperliquid-form-8949-tax">HL Form 8949 Guide</a>
+      <a href="/hyperliquid-koinly-awaken-tax">HL Koinly &amp; Awaken Guide</a>
+      <a href="/hyperliquid-turbotax-txf">HL TurboTax TXF &amp; CoinLedger</a>
+      <a href="/hyperliquid-fee-deduction-tax">HL Fee Deduction Guide</a>
+      <a href="/hyperliquid-subaccounts-vaults-tax">HL Subaccounts &amp; Vaults Guide</a>
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-tax-loss-harvesting">Polymarket Loss Harvesting</a>
+      <a href="/x402-data">x402 Data APIs</a>
+      <a href="/">Wallet Audit</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Hyperliquid Subaccounts &amp; Vaults Tax Guide · Informational perp &amp; funding ledger (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>
