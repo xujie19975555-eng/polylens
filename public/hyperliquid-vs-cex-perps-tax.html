@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid vs. CEX Perps Tax Guide (2026 Reporting &amp; CSV Export) — PolyLens</title>
+  <meta name="description" content="Compare Hyperliquid L1 perpetuals tax reporting (userFillsByTime, hourly userFunding, self-custody 0x history) vs. centralized exchange (CEX) 1099s and CSVs—and export Form 8949, Awaken, Koinly, CoinLedger, and TurboTax TXF in seconds." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/hyperliquid-vs-cex-perps-tax" />
+  <meta property="og:title" content="Hyperliquid vs. CEX Perps Tax Guide (2026 Reporting &amp; CSV Export)" />
+  <meta property="og:description" content="Why Hyperliquid L1 doesn't issue Form 1099s like US CEXs, how userFillsByTime &amp; userFunding solve CEX CSV gaps, and how to export Form 8949, Awaken, Koinly, CoinLedger &amp; TurboTax TXF." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does Hyperliquid issue a Form 1099-DA, 1099-B, or 1099-MISC like centralized exchanges?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Hyperliquid L1 is a non-custodial on-chain orderbook and clearinghouse, so it does not collect KYC or issue IRS Form 1099-DA, 1099-B, or 1099-MISC. However, all realized perpetual closes (userFillsByTime) and hourly funding payments (userFunding) are still taxable and must be self-reported on Form 8949, Schedule D, or income schedules."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why are Hyperliquid L1 public API exports cleaner than centralized exchange (CEX) perps CSVs?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Many CEX perps exports truncate history after 90 days, omit hourly funding timestamps, or require read-only API keys that expire. Hyperliquid L1 exposes deterministic userFillsByTime (with exact closedPnl and USDC fees) and hourly userFunding directly by public 0x address with zero API keys."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do Hyperliquid perps exports compare to CEX tax software integrations like Koinly, Awaken, and CoinLedger?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Standard wallet-sync connectors often miss Hyperliquid L1 perpetuals or misclassify Arbitrum USDC bridge transfers. PolyLens translates Hyperliquid userFillsByTime and userFunding into native Form 8949 CSV, TurboTax V042 TXF, Awaken (close_position and funding_payment), Koinly (realized gain, reward, and cost), and CoinLedger Universal CSV."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I merge my Hyperliquid main wallet, subaccounts, and vaults into one 2026 tax CSV?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. PolyLens accepts up to 5 comma-separated 0x addresses (main wallet plus subaccounts or vaults) on /hyperliquid-tax-export for a flat 29 USDC bundle (or 15 USDC for a single address) on Base or Polygon, with a free preview and sample CSVs beforehand."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">HYPERLIQUID VS CEX PERPS TAX GUIDE</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn active" style="text-decoration:none;">HL Tax CSV (15 USDC)</a>
+        <a href="/x402-data" class="nav-btn" style="text-decoration:none; color: var(--accent-2); font-weight:700;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Hyperliquid L1 vs. CEX Perps · 2026 Tax Comparison</div>
+        <h1>2026 <span class="gradient-text">Hyperliquid vs. CEX Perps</span> Tax Reporting Guide</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Traders migrating from centralized exchanges (Binance, Bybit, OKX, Coinbase International, Kraken) to <strong>Hyperliquid L1</strong> quickly discover there is no 1099-DA, 1099-B, or account-export wizard—yet every trade and hourly funding settlement is recorded transparently on-chain. See how Hyperliquid <code>userFillsByTime</code> &amp; <code>userFunding</code> compare to CEX CSV gaps and export clean <strong>Form 8949</strong>, <strong>Awaken</strong>, <strong>Koinly</strong>, <strong>CoinLedger</strong>, and <strong>TurboTax .TXF</strong> files.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Preview Hyperliquid 2026 Taxes Free →</a>
+          <a href="/api/hl-tax-sample?format=form8949" download="polylens-hl-sample-form8949.csv" class="btn-secondary" style="text-decoration:none;">Sample Form 8949 CSV</a>
+          <a href="/api/hl-tax-sample?format=awaken" download="polylens-hl-sample-awaken.csv" class="btn-secondary" style="text-decoration:none;">Sample Awaken CSV</a>
+          <a href="/api/hl-tax-sample?format=koinly" download="polylens-hl-sample-koinly.csv" class="btn-ghost" style="text-decoration:none;">Sample Koinly CSV</a>
+          <a href="/api/hl-tax-sample?format=txf" download="polylens-hl-sample-turbotax.txf" class="btn-ghost" style="text-decoration:none;">Sample TurboTax .TXF</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. Side-by-Side: Hyperliquid L1 vs. CEX Perpetuals Tax Reporting</h2>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Hyperliquid L1 (Self-Custody)</th>
+              <th>Centralized Exchanges (CEX Perps)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>IRS Form 1099 Issuance</strong></td>
+              <td>No Form 1099-DA, 1099-B, or 1099-MISC (non-custodial L1)</td>
+              <td>US-regulated venues may issue 1099-MISC / 1099-DA / 1099-B; offshore CEXs issue none</td>
+            </tr>
+            <tr>
+              <td><strong>Trade &amp; Funding Data Source</strong></td>
+              <td>Public <code>userFillsByTime</code> &amp; hourly <code>userFunding</code> by <code>0x</code> address</td>
+              <td>API keys (often 90-day lookback caps) or manual portal CSV downloads</td>
+            </tr>
+            <tr>
+              <td><strong>Realized PnL &amp; Fee Accuracy</strong></td>
+              <td>Exact exchange-computed <code>closedPnl</code> minus USDC execution &amp; builder fees</td>
+              <td>Mixed CSV formats; funding &amp; rebates often separated from PnL reports</td>
+            </tr>
+            <tr>
+              <td><strong>Subaccounts &amp; Vaults</strong></td>
+              <td>Separate <code>0x</code> addresses; PolyLens merges up to 5 addresses cleanly</td>
+              <td>Subaccount exports frequently require separate API keys per subaccount</td>
+            </tr>
+            <tr>
+              <td><strong>Tax Software Support</strong></td>
+              <td>Native exports for Form 8949, Awaken, Koinly, CoinLedger &amp; TurboTax <code>.TXF</code></td>
+              <td>Prone to missing-history or unrecognized futures CSV column warnings</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Why CEX-Style Wallet Syncs Break on Hyperliquid L1</h2>
+        <p>
+          If you paste an Arbitrum or Hyperliquid address into a generic portfolio tracker built for spot CEXs, two common reconciliation bugs appear:
+        </p>
+        <ul>
+          <li><strong>Missing L1 perpetual fills:</strong> Arbitrum RPC explorers only see USDC bridge deposits and withdrawals—not the actual BTC-PERP, ETH-PERP, or SOL-PERP closes settled inside Hyperliquid L1 <code>userFillsByTime</code>.</li>
+          <li><strong>Hourly funding omitted or misclassified:</strong> Hyperliquid settles perpetual funding hourly in <code>userFunding</code>. Leaving funding out misstates net profit, while merging it into capital proceeds breaks IRS Form 8949 / TurboTax <code>N711</code> totals.</li>
+          <li><strong>Multi-account blind spots:</strong> Traders running subaccounts or vaults need every <code>0x</code> address reconciled together without treating internal USDC margin transfers as taxable income.</li>
+        </ul>
+        <div class="code-sample"># PolyLens reconciles Hyperliquid userFillsByTime + userFunding across all 5 tax formats:
+- Form 8949 CSV   : PERP_CLOSE rows (Proceeds / Cost Basis net of USDC fees, Term = Short-Term)
+- TurboTax .TXF   : V042 N711 short-term disposal records ready for TurboTax Desktop import
+- Awaken Tax CSV  : Tag=close_position + Tag=funding_payment with itemized Fee column
+- Koinly CSV      : Label=realized gain (closes) + Label=reward / cost (hourly funding)
+- CoinLedger CSV  : Type=Income / Type=Investment Loss (Exchange/Wallet=Hyperliquid)</div>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Export Your 2026 Hyperliquid Ledger in 4 Steps</h2>
+        <ol>
+          <li><strong>Inspect your 2026 totals free:</strong> Paste 1 to 5 comma-separated Hyperliquid addresses (main wallet, subaccounts, vaults) into <a href="/hyperliquid-tax-export">/hyperliquid-tax-export</a> to preview closing fills, net trading PnL after fees, net hourly funding, and open harvest losses.</li>
+          <li><strong>Verify exact CSV / TXF columns first:</strong> Download free sample files for <a href="/api/hl-tax-sample?format=form8949">Form 8949</a>, <a href="/api/hl-tax-sample?format=awaken">Awaken</a>, <a href="/api/hl-tax-sample?format=koinly">Koinly</a>, <a href="/api/hl-tax-sample?format=coinledger">CoinLedger</a>, or <a href="/api/hl-tax-sample?format=txf">TurboTax .TXF</a> with zero login.</li>
+          <li><strong>Unlock all 8 files with a flat fee:</strong> Pay <strong>15 USDC</strong> (single address) or <strong>29 USDC</strong> (2–5 wallet bundle) on Base or Polygon—no recurring SaaS subscription or per-trade tier surprises.</li>
+          <li><strong>Combine cleanly with CEX exports:</strong> Upload your Hyperliquid CSV into Koinly, Awaken, or CoinLedger alongside your CEX wallets, or hand the Form 8949 CSV + <code>CPA Summary TXT</code> straight to your accountant.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens prepares informational transaction ledgers from public Hyperliquid L1 endpoints and does not provide tax, legal, or CPA advice. Consult a qualified tax advisor regarding perpetual futures classification, Section 1256 elections, and Form 8949 vs. ordinary funding treatment.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Export 2026 Hyperliquid Tax CSV →</a>
+          <a href="/hyperliquid-perps-tax" class="btn-secondary" style="text-decoration:none;">Hyperliquid Perps Tax Guide</a>
+          <a href="/kalshi-vs-polymarket-tax" class="btn-ghost" style="text-decoration:none;">Kalshi vs. Polymarket Tax Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Hyperliquid and PolyLens Tax Guides">
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+      <a href="/hyperliquid-perps-tax">Hyperliquid Perps Tax Guide</a>
+      <a href="/hyperliquid-funding-tax">Hyperliquid Funding Tax Guide</a>
+      <a href="/hyperliquid-tax-loss-harvesting">HL Tax-Loss Harvesting</a>
+      <a href="/hyperliquid-form-8949-tax">HL Form 8949 Guide</a>
+      <a href="/hyperliquid-koinly-awaken-tax">HL Koinly &amp; Awaken Guide</a>
+      <a href="/hyperliquid-turbotax-txf">HL TurboTax TXF &amp; CoinLedger</a>
+      <a href="/hyperliquid-fee-deduction-tax">HL Fee Deduction Guide</a>
+      <a href="/hyperliquid-subaccounts-vaults-tax">HL Subaccounts &amp; Vaults Guide</a>
+      <a href="/hyperliquid-vs-cex-perps-tax">HL vs. CEX Perps Tax Guide</a>
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-tax-loss-harvesting">Polymarket Loss Harvesting</a>
+      <a href="/x402-data">x402 Data APIs</a>
+      <a href="/">Wallet Audit</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Hyperliquid vs. CEX Perps Tax Guide · Informational perp &amp; funding ledger (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>
