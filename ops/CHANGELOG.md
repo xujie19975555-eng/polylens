@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-29 — v3.8.7 Hyperliquid vs. CEX Perps Tax SEO Guide
+- **New SEO Guide (`public/hyperliquid-vs-cex-perps-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-vs-cex-perps-tax` comparing Hyperliquid L1 self-custody reporting (`userFillsByTime`, hourly `userFunding`, `closedPnl` net of USDC fees, and 5-wallet subaccount/vault merging) against centralized exchange (CEX) Form 1099s, 90-day API lookback caps, and CSV gaps, covering IRS Form 8949, Awaken (`close_position` / `funding_payment`), Koinly (`realized gain` / `reward` / `cost`), CoinLedger (`Income` / `Investment Loss`), and TurboTax Desktop `V042` `.TXF` (`N711`) with sample links (`/api/hl-tax-sample?format=form8949|awaken|koinly|txf`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Cross-linked `/hyperliquid-vs-cex-perps-tax` in `public/hyperliquid-tax-export.html`, `public/hyperliquid-perps-tax.html`, `public/hyperliquid-funding-tax.html`, `public/hyperliquid-tax-loss-harvesting.html`, `public/hyperliquid-form-8949-tax.html`, `public/hyperliquid-koinly-awaken-tax.html`, `public/hyperliquid-turbotax-txf.html`, `public/hyperliquid-fee-deduction-tax.html`, and `public/hyperliquid-subaccounts-vaults-tax.html` footers.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added route, `vercel.json` rewrite, `sitemap.xml`, `llms.txt`, Hyperliquid cluster footer cross-link, and `FAQPage` JSON-LD assertions for `public/hyperliquid-vs-cex-perps-tax.html` (`88/88` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-29.md`, `ops/drafts/2026-12-29.md`):**
+  - Shipped commit `5be6643` to `origin main`, verified `verify-live.mjs --expect-head` (`30/30` passed, exit 0) and `GET /hyperliquid-vs-cex-perps-tax` (`200`).
+  - Marked `hyperliquid-vs-cex-perps-tax-seo` as `done` and added `hyperliquid-hype-airdrop-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-28 — v3.8.6 Hyperliquid Subaccounts & Vaults Multi-Wallet Tax SEO Guide
 - **New SEO Guide (`public/hyperliquid-subaccounts-vaults-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/hyperliquid-subaccounts-vaults-tax` explaining why Hyperliquid L1 main wallets, subaccounts, and vault addresses settle `userFillsByTime`, hourly `userFunding`, and `clearinghouseState` separately under distinct `0x` addresses, and how PolyLens deduplicates and merges up to 5 comma-separated addresses concurrently into one chronological 2026 ledger (`15 USDC` single wallet / `29 USDC` 2–5 wallet bundle) across Form 8949, TurboTax `V042` `.TXF`, Koinly, Awaken, CoinLedger, Accountant CSV, Harvest CSV, and `CPA Summary TXT` with sample links (`/api/hl-tax-sample?format=form8949|awaken|koinly|txf`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
