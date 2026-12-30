@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-30 — v3.8.8 Hyperliquid Spot vs. Perps Tax SEO Guide
+- **New SEO Guide (`public/hyperliquid-spot-vs-perps-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-spot-vs-perps-tax` explaining how Hyperliquid L1 perpetuals (`userFillsByTime` non-zero `closedPnl` net of USDC fees + hourly `userFunding`) differ from Hyperliquid L1 spot token FIFO cost-basis disposals (HYPE/USDC, PURR/USDC, `closedPnl = 0`, Short-Term vs. Long-Term holding periods) and how to avoid double-counting internal spot-to-perp USDC transfers across Form 8949, Awaken (`close_position` / `funding_payment`), Koinly (`realized gain` / `reward` / `cost`), CoinLedger (`Income` / `Investment Loss`), and TurboTax Desktop `V042` `.TXF` (`N711`), with sample links (`/api/hl-tax-sample?format=form8949|awaken|koinly|txf`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Cross-linked `/hyperliquid-spot-vs-perps-tax` in `public/hyperliquid-tax-export.html`, `public/hyperliquid-perps-tax.html`, `public/hyperliquid-funding-tax.html`, `public/hyperliquid-tax-loss-harvesting.html`, `public/hyperliquid-form-8949-tax.html`, `public/hyperliquid-koinly-awaken-tax.html`, `public/hyperliquid-turbotax-txf.html`, `public/hyperliquid-fee-deduction-tax.html`, `public/hyperliquid-subaccounts-vaults-tax.html`, and `public/hyperliquid-vs-cex-perps-tax.html` footers.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added route, `vercel.json` rewrite, `sitemap.xml`, `llms.txt`, Hyperliquid cluster footer cross-link, and `FAQPage` JSON-LD assertions for `public/hyperliquid-spot-vs-perps-tax.html` (`89/89` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-30.md`, `ops/drafts/2026-12-30.md`):**
+  - Shipped commit `55883dc` to `origin main`, verified `verify-live.mjs --expect-head` (`30/30` passed, exit 0) and `GET /hyperliquid-spot-vs-perps-tax` (`200`).
+  - Marked `hyperliquid-spot-vs-perps-tax-seo` as `done` and added `hyperliquid-vault-depositor-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-29 — v3.8.7 Hyperliquid vs. CEX Perps Tax SEO Guide
 - **New SEO Guide (`public/hyperliquid-vs-cex-perps-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/hyperliquid-vs-cex-perps-tax` comparing Hyperliquid L1 self-custody reporting (`userFillsByTime`, hourly `userFunding`, `closedPnl` net of USDC fees, and 5-wallet subaccount/vault merging) against centralized exchange (CEX) Form 1099s, 90-day API lookback caps, and CSV gaps, covering IRS Form 8949, Awaken (`close_position` / `funding_payment`), Koinly (`realized gain` / `reward` / `cost`), CoinLedger (`Income` / `Investment Loss`), and TurboTax Desktop `V042` `.TXF` (`N711`) with sample links (`/api/hl-tax-sample?format=form8949|awaken|koinly|txf`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
