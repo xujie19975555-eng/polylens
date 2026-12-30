@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid Spot vs. Perps Tax Guide (HYPE Spot FIFO vs. Perpetuals PnL) — PolyLens</title>
+  <meta name="description" content="Learn how Hyperliquid L1 spot token trades (HYPE/USDC FIFO cost-basis lots) differ from perpetuals closedPnl and hourly userFunding for 2026 US taxes—and export Form 8949, Awaken, Koinly, CoinLedger &amp; TurboTax TXF cleanly." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/hyperliquid-spot-vs-perps-tax" />
+  <meta property="og:title" content="Hyperliquid Spot vs. Perps Tax Guide (2026 Reporting &amp; CSV Export)" />
+  <meta property="og:description" content="Compare Hyperliquid L1 spot FIFO disposals vs. perpetuals realized closedPnl and hourly userFunding, and export clean Form 8949, Awaken, Koinly, CoinLedger &amp; TurboTax TXF ledgers." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How are Hyperliquid L1 perpetuals taxed differently from Hyperliquid spot token trades?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Hyperliquid L1 perpetuals settle realized profit and loss directly in USDC (closedPnl minus USDC fees on userFillsByTime) alongside hourly userFunding payments. By contrast, Hyperliquid L1 spot token trades (such as buying and selling HYPE or PURR against USDC) require tracking token acquisition dates and FIFO or Specific ID cost-basis lots to compute Short-Term or Long-Term capital gain/loss upon disposal."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why does userFillsByTime show closedPnl = 0 on Hyperliquid spot buys and sells?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Hyperliquid's userFillsByTime endpoint computes closedPnl for perpetual position reductions and closes, whereas spot fills and perp position opens report closedPnl of 0. PolyLens uses non-zero closedPnl fills as PERP_CLOSE events so perpetual PnL and hourly userFunding never collide with spot token cost-basis disposals."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can Long-Term capital gains apply to Hyperliquid spot tokens vs. perpetuals?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Spot tokens like HYPE held for more than 12 months before sale can qualify for Long-Term capital gains rates on Form 8949 Part II. Perpetuals closedPnl events reported by PolyLens default to Short-Term Form 8949 / TurboTax V042 N711 rows (consult a CPA if evaluating Section 1256 treatment)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I avoid double-counting USDC when importing both Hyperliquid spot and perps into Koinly or Awaken?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Keep internal Arbitrum-to-Hyperliquid USDC bridge moves and spot-to-perp margin transfers classified as non-taxable transfers, import your Hyperliquid perpetual closes and hourly userFunding cleanly via PolyLens (/hyperliquid-tax-export), and track spot HYPE/PURR FIFO lots separately in your portfolio ledger."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">HYPERLIQUID SPOT VS PERPS TAX GUIDE</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn active" style="text-decoration:none;">HL Tax CSV (15 USDC)</a>
+        <a href="/x402-data" class="nav-btn" style="text-decoration:none; color: var(--accent-2); font-weight:700;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Hyperliquid L1 Spot FIFO vs. Perpetuals · 2026 Tax Guide</div>
+        <h1>2026 <span class="gradient-text">Hyperliquid Spot vs. Perps</span> Tax Reporting Guide</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Trading both <strong>Hyperliquid L1 spot tokens</strong> (such as HYPE/USDC or PURR/USDC) and <strong>USDC-margined perpetuals</strong> on the same <code>0x</code> wallet creates two completely different tax accounting paths. Understand how perpetual <code>closedPnl</code> + hourly <code>userFunding</code> differ from spot FIFO cost-basis disposals—and export clean <strong>Form 8949</strong>, <strong>Awaken</strong>, <strong>Koinly</strong>, <strong>CoinLedger</strong>, and <strong>TurboTax .TXF</strong> ledgers.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Preview Hyperliquid 2026 Taxes Free →</a>
+          <a href="/api/hl-tax-sample?format=form8949" download="polylens-hl-sample-form8949.csv" class="btn-secondary" style="text-decoration:none;">Sample Form 8949 CSV</a>
+          <a href="/api/hl-tax-sample?format=awaken" download="polylens-hl-sample-awaken.csv" class="btn-secondary" style="text-decoration:none;">Sample Awaken CSV</a>
+          <a href="/api/hl-tax-sample?format=koinly" download="polylens-hl-sample-koinly.csv" class="btn-ghost" style="text-decoration:none;">Sample Koinly CSV</a>
+          <a href="/api/hl-tax-sample?format=txf" download="polylens-hl-sample-turbotax.txf" class="btn-ghost" style="text-decoration:none;">Sample TurboTax .TXF</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. Side-by-Side: Hyperliquid L1 Spot Tokens vs. Perpetuals Tax Mechanics</h2>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Tax Dimension</th>
+              <th>Hyperliquid Perpetuals (Perps)</th>
+              <th>Hyperliquid L1 Spot Tokens (e.g. HYPE)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Taxable Trigger</strong></td>
+              <td>Position reduction/close (<code>PERP_CLOSE</code>) + hourly <code>userFunding</code></td>
+              <td>Token sale, swap, or disposal against USDC or another asset</td>
+            </tr>
+            <tr>
+              <td><strong>Cost-Basis Method</strong></td>
+              <td>Settled directly in USDC via exchange <code>closedPnl</code> minus USDC fees</td>
+              <td>Lot-by-lot FIFO (or Specific ID) matching original buy lots</td>
+            </tr>
+            <tr>
+              <td><strong>Holding Period</strong></td>
+              <td>Reported as Short-Term on Form 8949 / TurboTax <code>N711</code> (unless CPA elects otherwise)</td>
+              <td>Short-Term (&le; 1 year) or Long-Term (&gt; 1 year) based on lot <code>acquiredDate</code></td>
+            </tr>
+            <tr>
+              <td><strong>Recurring Cash Flows</strong></td>
+              <td>Hourly <code>userFunding</code> (positive rewards vs. negative funding paid)</td>
+              <td>No funding rate; staking or airdrop claims taxed separately as ordinary income</td>
+            </tr>
+            <tr>
+              <td><strong><code>userFillsByTime</code> Behavior</strong></td>
+              <td>Closing fills carry non-zero <code>closedPnl</code> + USDC <code>fee</code></td>
+              <td>Spot fills report <code>closedPnl = 0</code> and rely on external lot matching</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Why Mixing Spot FIFO and Perp <code>closedPnl</code> Breaks Tax Software</h2>
+        <p>
+          When traders import raw Hyperliquid exports into generic crypto tax calculators without separating spot vs. perpetual activity, three reconciliation errors routinely inflate or distort tax bills:
+        </p>
+        <ul>
+          <li><strong>Treating internal spot-to-perp USDC transfers as disposals:</strong> Moving USDC between your Hyperliquid spot balance and perp margin account (or bridging from Arbitrum) is a non-taxable self-transfer—not a capital gain or income event.</li>
+          <li><strong>Missing-purchase-history warnings on perp closes:</strong> Perp profits arrive as realized USDC settlements rather than selling a spot token bought earlier. Importing perp PnL as a raw USDC deposit creates unexplained income without fee deductions or losing-trade offsets.</li>
+          <li><strong>Conflating hourly funding with spot capital gains:</strong> Hourly <code>userFunding</code> payouts and payments must stay isolated from IRS Form 8949 capital disposals while still appearing in Koinly (<code>reward</code> / <code>cost</code>), Awaken (<code>funding_payment</code>), CoinLedger (<code>Income</code> / <code>Investment Loss</code>), and your <code>CPA Summary TXT</code>.</li>
+        </ul>
+        <div class="code-sample"># How PolyLens isolates Hyperliquid perpetuals + funding cleanly:
+1. userFillsByTime (closedPnl != 0) -&gt; PERP_CLOSE (netPnlUsdc = closedPnl - USDC fee)
+   - Form 8949 CSV : Term = Short-Term (Proceeds = netPnlUsdc if gain, Cost = |netPnlUsdc| if loss)
+   - TurboTax .TXF : V042 N711 short-term disposal records
+   - Awaken CSV    : Tag=close_position with itemized Fee
+   - Koinly CSV    : Label=realized gain
+2. userFunding (hourly settlements) -&gt; FUNDING (kept out of Form 8949 &amp; TXF)
+   - Awaken CSV    : Tag=funding_payment
+   - Koinly CSV    : Label=reward / Label=cost
+   - CoinLedger    : Type=Income / Type=Investment Loss</div>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Clean 2026 Workflow When You Trade Both Spot and Perps on Hyperliquid</h2>
+        <ol>
+          <li><strong>Preview your 2026 perp &amp; funding totals free:</strong> Paste 1 to 5 comma-separated Hyperliquid addresses (main wallet, subaccounts, vaults) into <a href="/hyperliquid-tax-export">/hyperliquid-tax-export</a> to inspect closing fills, net trading PnL after USDC fees, net hourly funding, and underwater harvest candidates.</li>
+          <li><strong>Verify exact CSV / TXF schemas before paying:</strong> Download zero-login sample files for <a href="/api/hl-tax-sample?format=form8949">Form 8949</a>, <a href="/api/hl-tax-sample?format=awaken">Awaken</a>, <a href="/api/hl-tax-sample?format=koinly">Koinly</a>, <a href="/api/hl-tax-sample?format=coinledger">CoinLedger</a>, or <a href="/api/hl-tax-sample?format=txf">TurboTax .TXF</a>.</li>
+          <li><strong>Unlock all 8 export files for a flat fee:</strong> Pay <strong>15 USDC</strong> (single address) or <strong>29 USDC</strong> (2–5 wallet bundle) on Base or Polygon to download every format plus your <code>CPA Summary TXT</code>.</li>
+          <li><strong>Pair cleanly with spot token FIFO lots:</strong> Keep your HYPE/PURR spot buy/sell FIFO ledger separate in Koinly, Awaken, or Form 8949 so spot holding periods (Short-Term vs. Long-Term) and perp <code>closedPnl</code> + <code>userFunding</code> never double-count USDC balances.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens prepares informational transaction ledgers from public Hyperliquid L1 endpoints and does not provide tax, legal, or CPA advice. Consult a qualified tax advisor regarding spot FIFO vs. Specific ID elections, perpetual futures classification, and Form 8949 reporting.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Export 2026 Hyperliquid Tax CSV →</a>
+          <a href="/hyperliquid-form-8949-tax" class="btn-secondary" style="text-decoration:none;">HL Form 8949 Guide</a>
+          <a href="/hyperliquid-funding-tax" class="btn-ghost" style="text-decoration:none;">HL Funding Tax Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Hyperliquid and PolyLens Tax Guides">
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+      <a href="/hyperliquid-perps-tax">Hyperliquid Perps Tax Guide</a>
+      <a href="/hyperliquid-funding-tax">Hyperliquid Funding Tax Guide</a>
+      <a href="/hyperliquid-tax-loss-harvesting">HL Tax-Loss Harvesting</a>
+      <a href="/hyperliquid-form-8949-tax">HL Form 8949 Guide</a>
+      <a href="/hyperliquid-koinly-awaken-tax">HL Koinly &amp; Awaken Guide</a>
+      <a href="/hyperliquid-turbotax-txf">HL TurboTax TXF &amp; CoinLedger</a>
+      <a href="/hyperliquid-fee-deduction-tax">HL Fee Deduction Guide</a>
+      <a href="/hyperliquid-subaccounts-vaults-tax">HL Subaccounts &amp; Vaults Guide</a>
+      <a href="/hyperliquid-vs-cex-perps-tax">HL vs. CEX Perps Tax Guide</a>
+      <a href="/hyperliquid-spot-vs-perps-tax">HL Spot vs. Perps Tax Guide</a>
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-tax-loss-harvesting">Polymarket Loss Harvesting</a>
+      <a href="/x402-data">x402 Data APIs</a>
+      <a href="/">Wallet Audit</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Hyperliquid Spot vs. Perps Tax Guide · Informational perp &amp; funding ledger (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>

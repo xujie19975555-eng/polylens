@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-30",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -704,7 +704,7 @@
       "id": "hyperliquid-spot-vs-perps-tax-seo",
       "title": "Publish /hyperliquid-spot-vs-perps-tax SEO guide on Hyperliquid L1 spot token vs perpetuals tax reporting",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "seo",
       "ownerFiles": [
         "public/hyperliquid-spot-vs-perps-tax.html",
@@ -795,6 +795,22 @@
       ],
       "acceptanceCriteria": "Serve /hyperliquid-hype-airdrop-tax explaining how HYPE token airdrop fair-market value is taxed as ordinary income at claim while subsequent HYPE sales incur Form 8949 capital gain/loss separately from Hyperliquid perpetuals closedPnl, with CTA to /hyperliquid-tax-export, indexed in sitemap.xml and llms.txt.",
       "revenueHypothesis": "Captures US Hyperliquid users searching how HYPE airdrop claims interact with their 2026 perps Form 8949 and Koinly/Awaken imports."
+    },
+    {
+      "id": "hyperliquid-vault-depositor-tax-seo",
+      "title": "Publish /hyperliquid-vault-depositor-tax SEO guide on HLP & Hyperliquid vault depositor PnL vs leader profit-share taxes",
+      "priority": "P2",
+      "status": "ready",
+      "category": "seo",
+      "ownerFiles": [
+        "public/hyperliquid-vault-depositor-tax.html",
+        "public/sitemap.xml",
+        "public/llms.txt",
+        "index.js",
+        "vercel.json"
+      ],
+      "acceptanceCriteria": "Serve /hyperliquid-vault-depositor-tax explaining how Hyperliquid HLP and user vault deposits, withdrawals, 10% leader profit-share deductions, and multi-address vault queries are reported separately from direct perp closedPnl, with CTA to /hyperliquid-tax-export, indexed in sitemap.xml and llms.txt.",
+      "revenueHypothesis": "Captures Hyperliquid HLP and copy-trading vault depositors searching how to report vault returns and convert into 15/29 USDC /hyperliquid-tax-export buyers."
     },
     {
       "id": "custom-domain-dns-setup",
