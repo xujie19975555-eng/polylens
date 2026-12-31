@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2026-12-31",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -720,7 +720,7 @@
       "id": "hyperliquid-liquidations-tax-seo",
       "title": "Publish /hyperliquid-liquidations-tax SEO guide on forced perp liquidation losses and fee deductions",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "seo",
       "ownerFiles": [
         "public/hyperliquid-liquidations-tax.html",
@@ -811,6 +811,22 @@
       ],
       "acceptanceCriteria": "Serve /hyperliquid-vault-depositor-tax explaining how Hyperliquid HLP and user vault deposits, withdrawals, 10% leader profit-share deductions, and multi-address vault queries are reported separately from direct perp closedPnl, with CTA to /hyperliquid-tax-export, indexed in sitemap.xml and llms.txt.",
       "revenueHypothesis": "Captures Hyperliquid HLP and copy-trading vault depositors searching how to report vault returns and convert into 15/29 USDC /hyperliquid-tax-export buyers."
+    },
+    {
+      "id": "hyperliquid-twap-bot-fills-tax-seo",
+      "title": "Publish /hyperliquid-twap-bot-fills-tax SEO guide on consolidating high-frequency TWAP & API bot fills for Form 8949",
+      "priority": "P2",
+      "status": "ready",
+      "category": "seo",
+      "ownerFiles": [
+        "public/hyperliquid-twap-bot-fills-tax.html",
+        "public/sitemap.xml",
+        "public/llms.txt",
+        "index.js",
+        "vercel.json"
+      ],
+      "acceptanceCriteria": "Serve /hyperliquid-twap-bot-fills-tax explaining how high-frequency Hyperliquid TWAP and API bot partial fills settle closedPnl and USDC fees on userFillsByTime and export cleanly into Form 8949, TurboTax V042 TXF, Koinly, Awaken, and CoinLedger with CTA to /hyperliquid-tax-export, indexed in sitemap.xml and llms.txt.",
+      "revenueHypothesis": "Captures Hyperliquid API bot and TWAP traders overwhelmed by thousands of partial fills and converts them into 15/29 USDC /hyperliquid-tax-export buyers."
     },
     {
       "id": "custom-domain-dns-setup",

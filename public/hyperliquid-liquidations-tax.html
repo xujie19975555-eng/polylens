@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid Liquidations Tax Guide (Deducting 2026 Forced Perp Losses) — PolyLens</title>
+  <meta name="description" content="Learn how Hyperliquid forced perpetual liquidation fills settle realized closedPnl losses and USDC fees on userFillsByTime—and export Form 8949, TurboTax TXF, Koinly, Awaken &amp; CoinLedger CSVs cleanly." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/hyperliquid-liquidations-tax" />
+  <meta property="og:title" content="Hyperliquid Liquidations Tax Guide (2026 Loss Deductions &amp; CSV Export)" />
+  <meta property="og:description" content="Deduct forced Hyperliquid perpetual liquidation losses and fees on Schedule D / Form 8949, TurboTax V042 TXF, Koinly, Awaken, and CoinLedger." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Are Hyperliquid forced perpetual liquidations tax-deductible losses?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes, in typical US capital-asset reporting, a forced perpetual liquidation closes your position and realizes a capital loss equal to the negative closedPnl plus the USDC closing fee. These realized losses offset other capital gains on IRS Form 8949 and Schedule D (subject to the $3,000 annual ordinary-income deduction limit and carryforward rules)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do Hyperliquid liquidation fills appear on userFillsByTime?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When a Hyperliquid perpetual position is liquidated, the L1 matching engine executes a forced close fill recorded on userFillsByTime with a negative closedPnl value and any USDC execution fee. PolyLens treats every non-zero closedPnl fill (including forced liquidations) as a PERP_CLOSE event with netPnlUsdc = closedPnl - feeUsdc."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does PolyLens map a forced liquidation loss into Form 8949, TurboTax TXF, Koinly, Awaken, and CoinLedger?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "For losing perpetual closes (netPnlUsdc < 0), PolyLens emits Proceeds = $0.00 and Cost Basis = |netPnlUsdc| on IRS Form 8949 CSV and TurboTax V042 .TXF (N711), a negative USDC amount labeled realized gain in Koinly, a close_position row with itemized Fee in Awaken, and an Investment Loss row in CoinLedger."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What if a Hyperliquid backstop liquidation settles against HLP without a standard order book fill?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Both market liquidations and backstop liquidations realize closedPnl on Hyperliquid L1 fills and adjust your margin account balance. Always inspect your full 2026 preview on /hyperliquid-tax-export across main wallets and subaccounts so every realized close and hourly userFunding payment is accounted for."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">HYPERLIQUID LIQUIDATIONS TAX GUIDE</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn active" style="text-decoration:none;">HL Tax CSV (15 USDC)</a>
+        <a href="/x402-data" class="nav-btn" style="text-decoration:none; color: var(--accent-2); font-weight:700;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Hyperliquid L1 Forced Liquidations · 2026 Capital Loss Guide</div>
+        <h1>2026 <span class="gradient-text">Hyperliquid Liquidations</span> Tax Reporting Guide</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Getting liquidated on a leveraged Hyperliquid perpetual position hurts—but failing to report the forced close means overpaying taxes on winning trades elsewhere. Learn how forced liquidation fills settle <code>closedPnl</code> and USDC fees on <code>userFillsByTime</code>, and export deductible losses into <strong>Form 8949</strong>, <strong>TurboTax .TXF</strong>, <strong>Koinly</strong>, <strong>Awaken</strong>, and <strong>CoinLedger</strong>.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Preview Hyperliquid 2026 Losses Free →</a>
+          <a href="/api/hl-tax-sample?format=form8949" download="polylens-hl-sample-form8949.csv" class="btn-secondary" style="text-decoration:none;">Sample Form 8949 CSV</a>
+          <a href="/api/hl-tax-sample?format=txf" download="polylens-hl-sample-turbotax.txf" class="btn-secondary" style="text-decoration:none;">Sample TurboTax .TXF</a>
+          <a href="/api/hl-tax-sample?format=koinly" download="polylens-hl-sample-koinly.csv" class="btn-ghost" style="text-decoration:none;">Sample Koinly CSV</a>
+          <a href="/api/hl-tax-sample?format=awaken" download="polylens-hl-sample-awaken.csv" class="btn-ghost" style="text-decoration:none;">Sample Awaken CSV</a>
+          <a href="/api/hl-tax-sample?format=coinledger" download="polylens-hl-sample-coinledger.csv" class="btn-ghost" style="text-decoration:none;">Sample CoinLedger CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. How Hyperliquid Forced Liquidations Settle on <code>userFillsByTime</code></h2>
+        <p>
+          When your cross or isolated margin falls below Hyperliquid's maintenance threshold, the L1 engine forcefully closes the position via market or backstop liquidation. Unlike manual spot transfers that get misread by generic tax tools, Hyperliquid records the exact realized USDC loss directly on the fill:
+        </p>
+        <ul>
+          <li><strong>Realized <code>closedPnl</code>:</strong> The fill carries a negative <code>closedPnl</code> reflecting the price move against your entry price across the liquidated contract size.</li>
+          <li><strong>Deductible USDC Execution Fees:</strong> Any USDC <code>fee</code> charged on the liquidation fill is subtracted from <code>closedPnl</code> (<code>netPnlUsdc = closedPnl - feeUsdc</code>), increasing your total deductible capital loss.</li>
+          <li><strong>Prior Hourly <code>userFunding</code>:</strong> Funding payments paid while holding the position before liquidation are captured separately via <code>userFunding</code> so you neither lose those deductions nor double-count them on Form 8949.</li>
+        </ul>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. How PolyLens Maps Liquidation Losses Across All 5 Tax Formats</h2>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Export Format</th>
+              <th>Liquidation Loss Mapping</th>
+              <th>Fee &amp; Loss Preservation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>IRS Form 8949 CSV</strong></td>
+              <td><code>Proceeds = $0.00</code>, <code>Cost Basis = |netPnlUsdc|</code></td>
+              <td>Preserves full net loss after USDC fees as Short-Term disposal</td>
+            </tr>
+            <tr>
+              <td><strong>TurboTax Desktop <code>.TXF</code></strong></td>
+              <td><code>V042</code> record code <code>N711</code> (Short-Term)</td>
+              <td>Imports directly into Schedule D without manual row entry</td>
+            </tr>
+            <tr>
+              <td><strong>Koinly CSV</strong></td>
+              <td>Negative USDC amount with <code>Label=realized gain</code></td>
+              <td>Eliminates missing-purchase-history warnings on perp closes</td>
+            </tr>
+            <tr>
+              <td><strong>Awaken Tax CSV</strong></td>
+              <td><code>Tag=close_position</code> with negative <code>P&amp;L</code></td>
+              <td>Itemizes USDC <code>Fee</code> alongside realized loss</td>
+            </tr>
+            <tr>
+              <td><strong>CoinLedger CSV</strong></td>
+              <td><code>Type=Investment Loss</code>, <code>Sent Currency=USDC</code></td>
+              <td>Records exact net USDC loss amount in UTC timestamp order</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="code-sample"># Example forced liquidation close (net loss -$412.50 after $4.20 USDC fee):
+1. userFillsByTime -&gt; closedPnl = -408.30, fee = 4.20 USDC -&gt; netPnlUsdc = -412.50
+2. Form 8949 CSV   -&gt; Proceeds = 0.00, Cost Basis = 412.50, Gain or (Loss) = -412.50 (Short-Term)
+3. TurboTax .TXF   -&gt; V042 N711 (Cost = $412.50, Proceeds = $0.00)
+4. Koinly CSV      -&gt; Amount = -412.50 USDC, Label = realized gain
+5. Awaken CSV      -&gt; Tag = close_position, P&amp;L = -408.30, Fee = 4.20
+6. CoinLedger CSV  -&gt; Type = Investment Loss, Sent = 412.50 USDC</div>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Step-by-Step: Claim 2026 Hyperliquid Liquidation Losses in Minutes</h2>
+        <ol>
+          <li><strong>Run a free 2026 wallet scan:</strong> Enter 1 to 5 Hyperliquid addresses (main wallet, subaccounts, or vault addresses) on <a href="/hyperliquid-tax-export">/hyperliquid-tax-export</a> to view total realized trading PnL, gross losses, total USDC fees, and net hourly funding.</li>
+          <li><strong>Inspect free schema samples:</strong> Download <a href="/api/hl-tax-sample?format=form8949">Form 8949</a>, <a href="/api/hl-tax-sample?format=txf">TurboTax .TXF</a>, <a href="/api/hl-tax-sample?format=koinly">Koinly</a>, <a href="/api/hl-tax-sample?format=awaken">Awaken</a>, or <a href="/api/hl-tax-sample?format=coinledger">CoinLedger</a> sample files before paying.</li>
+          <li><strong>Unlock all 8 export files:</strong> Pay <strong>15 USDC</strong> (single address) or <strong>29 USDC</strong> (2–5 wallet bundle) on Base or Polygon to download every tax CSV, TurboTax <code>.TXF</code>, open underwater harvest scanner CSV, and <code>CPA Summary TXT</code>.</li>
+          <li><strong>Offset winning trades on Schedule D:</strong> Use realized liquidation losses to offset winning Hyperliquid perps, Polymarket gains, or spot crypto capital gains—or carry unused net capital losses forward per IRS rules.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens prepares informational transaction ledgers from public Hyperliquid L1 endpoints and does not provide tax, legal, or CPA advice. Consult a qualified CPA regarding capital loss limitations, carryforwards, and perpetual contract classification.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Export 2026 Hyperliquid Tax CSV →</a>
+          <a href="/hyperliquid-tax-loss-harvesting" class="btn-secondary" style="text-decoration:none;">HL Tax-Loss Harvesting Guide</a>
+          <a href="/hyperliquid-fee-deduction-tax" class="btn-ghost" style="text-decoration:none;">HL Fee Deduction Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Hyperliquid and PolyLens Tax Guides">
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+      <a href="/hyperliquid-perps-tax">Hyperliquid Perps Tax Guide</a>
+      <a href="/hyperliquid-funding-tax">Hyperliquid Funding Tax Guide</a>
+      <a href="/hyperliquid-tax-loss-harvesting">HL Tax-Loss Harvesting</a>
+      <a href="/hyperliquid-form-8949-tax">HL Form 8949 Guide</a>
+      <a href="/hyperliquid-koinly-awaken-tax">HL Koinly &amp; Awaken Guide</a>
+      <a href="/hyperliquid-turbotax-txf">HL TurboTax TXF &amp; CoinLedger</a>
+      <a href="/hyperliquid-fee-deduction-tax">HL Fee Deduction Guide</a>
+      <a href="/hyperliquid-subaccounts-vaults-tax">HL Subaccounts &amp; Vaults Guide</a>
+      <a href="/hyperliquid-vs-cex-perps-tax">HL vs. CEX Perps Tax Guide</a>
+      <a href="/hyperliquid-spot-vs-perps-tax">HL Spot vs. Perps Tax Guide</a>
+      <a href="/hyperliquid-liquidations-tax">HL Liquidations Tax Guide</a>
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-tax-loss-harvesting">Polymarket Loss Harvesting</a>
+      <a href="/x402-data">x402 Data APIs</a>
+      <a href="/">Wallet Audit</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Hyperliquid Liquidations Tax Guide · Informational perp &amp; funding ledger (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>

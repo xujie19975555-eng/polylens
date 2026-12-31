@@ -15,6 +15,7 @@
     { "source": "/hyperliquid-subaccounts-vaults-tax", "destination": "/hyperliquid-subaccounts-vaults-tax.html" },
     { "source": "/hyperliquid-vs-cex-perps-tax", "destination": "/hyperliquid-vs-cex-perps-tax.html" },
     { "source": "/hyperliquid-spot-vs-perps-tax", "destination": "/hyperliquid-spot-vs-perps-tax.html" },
+    { "source": "/hyperliquid-liquidations-tax", "destination": "/hyperliquid-liquidations-tax.html" },
     { "source": "/x402-data", "destination": "/x402-data.html" },
     { "source": "/polymarket-tax-csv-koinly", "destination": "/polymarket-tax-csv-koinly.html" },
     { "source": "/polymarket-form-8949-tax", "destination": "/polymarket-form-8949-tax.html" },
