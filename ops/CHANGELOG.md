@@ -1,5 +1,16 @@
 # PolyLens Changelog
 
+## 2026-12-31 — v3.8.9 Hyperliquid Liquidations Tax SEO Guide
+- **New SEO Guide (`public/hyperliquid-liquidations-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
+  - Published `/hyperliquid-liquidations-tax` explaining how forced Hyperliquid perpetual liquidation fills settle negative `closedPnl` and deductible USDC execution fees (`netPnlUsdc = closedPnl - feeUsdc`) on `userFillsByTime` alongside prior hourly `userFunding`, and export cleanly into IRS Form 8949 (`Proceeds = $0.00`, `Cost Basis = |netPnlUsdc|`), TurboTax Desktop `V042` `.TXF` (`N711`), Koinly (`realized gain` with negative USDC), Awaken (`close_position` with itemized `Fee`), and CoinLedger (`Investment Loss`), with sample links (`/api/hl-tax-sample?format=form8949|txf|koinly|awaken|coinledger`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
+  - Cross-linked `/hyperliquid-liquidations-tax` in `public/hyperliquid-tax-export.html`, `public/hyperliquid-perps-tax.html`, `public/hyperliquid-funding-tax.html`, `public/hyperliquid-tax-loss-harvesting.html`, `public/hyperliquid-form-8949-tax.html`, `public/hyperliquid-koinly-awaken-tax.html`, `public/hyperliquid-turbotax-txf.html`, `public/hyperliquid-fee-deduction-tax.html`, `public/hyperliquid-subaccounts-vaults-tax.html`, `public/hyperliquid-vs-cex-perps-tax.html`, and `public/hyperliquid-spot-vs-perps-tax.html` footers.
+- **Tests (`tests/autopilot.test.mjs`):**
+  - Added route, `vercel.json` rewrite, `sitemap.xml`, `llms.txt`, Hyperliquid cluster footer cross-link, and `FAQPage` JSON-LD assertions for `public/hyperliquid-liquidations-tax.html` (`90/90` tests passing).
+- **Live Verification & Distribution (`ops/BACKLOG.json`, `ops/reviews/2026-12-31.md`, `ops/drafts/2026-12-31.md`):**
+  - Shipped commit `08e3d5f` to `origin main`, verified `verify-live.mjs --expect-head` (`30/30` passed, exit 0) and `GET /hyperliquid-liquidations-tax` (`200`).
+  - Marked `hyperliquid-liquidations-tax-seo` as `done` and added `hyperliquid-twap-bot-fills-tax-seo` (`ready`) in `ops/BACKLOG.json`.
+  - `post-x-daily.mjs` returned X API `HTTP 402` (`credits depleted`, logged `NEEDS_HUMAN`); 4 bounded Google-index `search_web` Q&A queries returned only opaque grounding redirect summaries with 0 verifiable post IDs (`Q&A Queue: None today.`).
+
 ## 2026-12-30 — v3.8.8 Hyperliquid Spot vs. Perps Tax SEO Guide
 - **New SEO Guide (`public/hyperliquid-spot-vs-perps-tax.html`, `index.js`, `vercel.json`, `public/sitemap.xml`, `public/llms.txt`):**
   - Published `/hyperliquid-spot-vs-perps-tax` explaining how Hyperliquid L1 perpetuals (`userFillsByTime` non-zero `closedPnl` net of USDC fees + hourly `userFunding`) differ from Hyperliquid L1 spot token FIFO cost-basis disposals (HYPE/USDC, PURR/USDC, `closedPnl = 0`, Short-Term vs. Long-Term holding periods) and how to avoid double-counting internal spot-to-perp USDC transfers across Form 8949, Awaken (`close_position` / `funding_payment`), Koinly (`realized gain` / `reward` / `cost`), CoinLedger (`Income` / `Investment Loss`), and TurboTax Desktop `V042` `.TXF` (`N711`), with sample links (`/api/hl-tax-sample?format=form8949|awaken|koinly|txf`), `/hyperliquid-tax-export` CTAs, and `FAQPage` JSON-LD schema.
