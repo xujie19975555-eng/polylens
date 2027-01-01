@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31",
+  "updatedAt": "2027-01-01",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -736,7 +736,7 @@
       "id": "hyperliquid-hype-staking-rewards-tax-seo",
       "title": "Publish /hyperliquid-hype-staking-rewards-tax SEO guide on HYPE staking yield vs perp trading PnL",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "seo",
       "ownerFiles": [
         "public/hyperliquid-hype-staking-rewards-tax.html",
@@ -827,6 +827,22 @@
       ],
       "acceptanceCriteria": "Serve /hyperliquid-twap-bot-fills-tax explaining how high-frequency Hyperliquid TWAP and API bot partial fills settle closedPnl and USDC fees on userFillsByTime and export cleanly into Form 8949, TurboTax V042 TXF, Koinly, Awaken, and CoinLedger with CTA to /hyperliquid-tax-export, indexed in sitemap.xml and llms.txt.",
       "revenueHypothesis": "Captures Hyperliquid API bot and TWAP traders overwhelmed by thousands of partial fills and converts them into 15/29 USDC /hyperliquid-tax-export buyers."
+    },
+    {
+      "id": "hyperliquid-hyperevm-transfers-tax-seo",
+      "title": "Publish /hyperliquid-hyperevm-transfers-tax SEO guide on HyperEVM vs HyperCore L1 internal transfers and gas fees",
+      "priority": "P2",
+      "status": "ready",
+      "category": "seo",
+      "ownerFiles": [
+        "public/hyperliquid-hyperevm-transfers-tax.html",
+        "public/sitemap.xml",
+        "public/llms.txt",
+        "index.js",
+        "vercel.json"
+      ],
+      "acceptanceCriteria": "Serve /hyperliquid-hyperevm-transfers-tax explaining why HyperCore L1 to HyperEVM internal transfers are non-taxable self-transfers while HYPE gas fee disposals and perp closedPnl / hourly userFunding remain separate, with CTA to /hyperliquid-tax-export, indexed in sitemap.xml and llms.txt.",
+      "revenueHypothesis": "Resolves HyperEVM bridge/transfer confusion for dual HyperCore perp + HyperEVM DeFi traders and converts them into 15/29 USDC /hyperliquid-tax-export buyers."
     },
     {
       "id": "custom-domain-dns-setup",

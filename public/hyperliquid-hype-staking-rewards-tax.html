@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid HYPE Staking Rewards Tax Guide (Ordinary Income vs. Perps PnL) — PolyLens</title>
+  <meta name="description" content="Learn how Hyperliquid HYPE validator staking rewards are reported as ordinary income separately from perpetual closedPnl and Form 8949 capital disposals—plus Koinly, Awaken, CoinLedger &amp; TurboTax TXF exports." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/hyperliquid-hype-staking-rewards-tax" />
+  <meta property="og:title" content="Hyperliquid HYPE Staking Rewards Tax Guide (2026 Ordinary Income vs. Form 8949)" />
+  <meta property="og:description" content="Separate HYPE staking yield (ordinary income) from Hyperliquid perpetuals closedPnl, hourly userFunding, and spot HYPE Form 8949 disposals." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How are Hyperliquid HYPE staking rewards taxed compared to perpetual trading PnL?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Under IRS Rev. Rul. 2023-14 guidance for proof-of-stake validation rewards, HYPE staking rewards are typically taxed as ordinary income at their fair market value (USD) when you gain dominion and control over the tokens. By contrast, Hyperliquid perpetual closes (closedPnl net of USDC fees) are capital gains or losses reported separately on Form 8949 and Schedule D."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is delegating or unstaking HYPE across Hyperliquid validators a taxable disposal?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Moving HYPE between your Hyperliquid spot balance, staking balance, or validator delegations (including the unbonding queue) is generally a non-taxable self-transfer because you retain beneficial ownership of the underlying HYPE tokens. A capital disposal only occurs when you later sell or swap those HYPE tokens on Hyperliquid spot or HyperEVM."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What cost basis do staked HYPE rewards have when you sell them later?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The USD fair market value you recognize as ordinary income when receiving HYPE staking rewards becomes your cost basis in those HYPE lots. When you later sell staked rewards on Hyperliquid spot, Form 8949 reports the difference between sale proceeds and that ordinary-income cost basis as short-term or long-term capital gain or loss."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does PolyLens keep Hyperliquid perpetuals closedPnl and hourly userFunding separate from HYPE staking yield?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PolyLens isolates Hyperliquid perpetual closedPnl (minus USDC execution fees) and hourly userFunding settlements from spot and staking balances, exporting Form 8949, TurboTax V042 .TXF (N711), Koinly (realized gain / reward / cost), Awaken (close_position / funding_payment), and CoinLedger (Income / Investment Loss) files with zero mixing of HYPE yield into capital disposals."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">HYPE STAKING REWARDS TAX GUIDE</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn active" style="text-decoration:none;">HL Tax CSV (15 USDC)</a>
+        <a href="/x402-data" class="nav-btn" style="text-decoration:none; color: var(--accent-2); font-weight:700;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Hyperliquid L1 Staking vs. Perps · 2026 Ordinary Income &amp; Form 8949</div>
+        <h1>2026 <span class="gradient-text">HYPE Staking Rewards</span> vs. Perps Tax Guide</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Staking <strong>HYPE</strong> with Hyperliquid L1 validators generates token yield that the IRS treats very differently from perpetual futures <code>closedPnl</code>. Learn how to keep HYPE staking ordinary income, spot HYPE capital disposals, and Hyperliquid perp trades cleanly separated across <strong>Form 8949</strong>, <strong>TurboTax .TXF</strong>, <strong>Koinly</strong>, <strong>Awaken</strong>, and <strong>CoinLedger</strong>.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Preview Hyperliquid 2026 Perps CSV Free →</a>
+          <a href="/api/hl-tax-sample?format=form8949" download="polylens-hl-sample-form8949.csv" class="btn-secondary" style="text-decoration:none;">Sample Form 8949 CSV</a>
+          <a href="/api/hl-tax-sample?format=txf" download="polylens-hl-sample-turbotax.txf" class="btn-secondary" style="text-decoration:none;">Sample TurboTax .TXF</a>
+          <a href="/api/hl-tax-sample?format=koinly" download="polylens-hl-sample-koinly.csv" class="btn-ghost" style="text-decoration:none;">Sample Koinly CSV</a>
+          <a href="/api/hl-tax-sample?format=awaken" download="polylens-hl-sample-awaken.csv" class="btn-ghost" style="text-decoration:none;">Sample Awaken CSV</a>
+          <a href="/api/hl-tax-sample?format=coinledger" download="polylens-hl-sample-coinledger.csv" class="btn-ghost" style="text-decoration:none;">Sample CoinLedger CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. HYPE Staking Rewards vs. Perp <code>closedPnl</code> vs. Spot HYPE Disposals</h2>
+        <p>
+          Active Hyperliquid L1 accounts often combine validator staking yield, spot HYPE holdings, and leveraged perpetual trades on the same address. Mixing those streams into one bucket triggers double-taxation or missing-cost-basis errors:
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Activity Stream</th>
+              <th>US Tax Classification</th>
+              <th>Schedule / Form</th>
+              <th>Basis &amp; Deductibility</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>HYPE Staking Rewards</strong></td>
+              <td>Ordinary Income (Rev. Rul. 2023-14)</td>
+              <td>Schedule 1 / Form 1040</td>
+              <td>FMV in USD at receipt sets future HYPE cost basis</td>
+            </tr>
+            <tr>
+              <td><strong>Validator Delegate / Unstake</strong></td>
+              <td>Non-taxable self-transfer</td>
+              <td>Not reported on Form 8949</td>
+              <td>Original HYPE acquisition date &amp; basis carry over</td>
+            </tr>
+            <tr>
+              <td><strong>Perpetual <code>closedPnl</code></strong></td>
+              <td>Realized Capital Gain / (Loss)</td>
+              <td>Form 8949 &amp; Schedule D</td>
+              <td><code>netPnlUsdc = closedPnl - feeUsdc</code></td>
+            </tr>
+            <tr>
+              <td><strong>Hourly <code>userFunding</code></strong></td>
+              <td>Funding Reward / Cost</td>
+              <td>Income or Capital Adj. (CPA)</td>
+              <td>Separated from perp closes (<code>funding_payment</code> / <code>reward</code> / <code>cost</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Spot HYPE Sales</strong></td>
+              <td>Capital Gain / (Loss) (FIFO)</td>
+              <td>Form 8949 Part I or Part II</td>
+              <td>Proceeds minus USD basis (including reward FMV basis)</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Avoiding Double-Taxation When Selling Staked HYPE Rewards</h2>
+        <p>
+          If you earn 100 HYPE in validator staking rewards when HYPE trades at $25.00, you report <strong>$2,500.00 of ordinary income</strong> for that tax year—and your tax lot for those 100 HYPE carries a <strong>$2,500.00 cost basis</strong> ($25.00/HYPE).
+        </p>
+        <ul>
+          <li><strong>If you later sell at $32.00:</strong> Only the $700.00 appreciation ($3,200 proceeds minus $2,500 basis) is capital gain on Form 8949—never the full $3,200.</li>
+          <li><strong>If you later sell at $18.00:</strong> You record a <strong>-$700.00 capital loss</strong> on Form 8949 that can offset Hyperliquid perpetual <code>closedPnl</code> gains.</li>
+          <li><strong>Never treat staking delegations as sales:</strong> Transferring HYPE from your spot wallet into staking (or waiting through the unbonding queue) does not realize gain or loss.</li>
+        </ul>
+        <div class="code-sample"># Example: Separating HYPE Staking Yield from Perp ClosedPnL
+1. HYPE Staking Reward -&gt; 100 HYPE @ $25.00 FMV = $2,500.00 Ordinary Income (Schedule 1)
+   Spot Lot Basis Created -&gt; 100 HYPE acquired @ $25.00/HYPE
+2. Later Spot HYPE Sale  -&gt; Sold 100 HYPE @ $18.00 = $1,800 Proceeds - $2,500 Basis = -$700.00 Capital Loss (Form 8949)
+3. Hyperliquid Perp Close-&gt; userFillsByTime closedPnl = +$1,450.00 - $12.00 USDC fee = +$1,438.00 netPnlUsdc (Form 8949 / N711)
+4. Combined Capital Net  -&gt; +$1,438.00 perp gain - $700.00 HYPE spot loss = +$738.00 Schedule D net capital gain</div>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. How PolyLens Exports Your Hyperliquid Perps &amp; Funding Cleanly</h2>
+        <p>
+          Because PolyLens reads <code>userFillsByTime</code> and hourly <code>userFunding</code> directly from Hyperliquid L1, your perpetuals trading ledger never gets polluted by validator staking delegations or unbonding movements:
+        </p>
+        <ol>
+          <li><strong>Run a free 2026 scan:</strong> Paste 1 to 5 Hyperliquid wallet addresses (main wallet, trading subaccounts, or vault addresses) on <a href="/hyperliquid-tax-export">/hyperliquid-tax-export</a> to audit realized <code>closedPnl</code>, USDC fees, and net hourly funding.</li>
+          <li><strong>Download free sample templates:</strong> Inspect exact columns for <a href="/api/hl-tax-sample?format=form8949">IRS Form 8949 CSV</a>, <a href="/api/hl-tax-sample?format=txf">TurboTax V042 .TXF</a> (<code>N711</code>), <a href="/api/hl-tax-sample?format=koinly">Koinly CSV</a> (<code>realized gain</code> / <code>reward</code> / <code>cost</code>), <a href="/api/hl-tax-sample?format=awaken">Awaken Tax CSV</a> (<code>close_position</code> / <code>funding_payment</code>), and <a href="/api/hl-tax-sample?format=coinledger">CoinLedger CSV</a> (<code>Income</code> / <code>Investment Loss</code>).</li>
+          <li><strong>Unlock full 2026 exports:</strong> Pay <strong>15 USDC</strong> (single address) or <strong>29 USDC</strong> (2–5 wallet bundle) on Base or Polygon to download all 8 perp, funding, underwater harvest, and <code>CPA Summary TXT</code> files—ready to hand off alongside your staking ordinary-income totals.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens prepares informational Hyperliquid perpetuals and funding ledgers from public L1 endpoints and does not provide tax, legal, or CPA advice. Consult a qualified CPA regarding IRS Rev. Rul. 2023-14 staking income timing and Form 8949 reporting.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Export 2026 Hyperliquid Tax CSV →</a>
+          <a href="/hyperliquid-spot-vs-perps-tax" class="btn-secondary" style="text-decoration:none;">HL Spot vs. Perps Guide</a>
+          <a href="/hyperliquid-funding-tax" class="btn-ghost" style="text-decoration:none;">HL Hourly Funding Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Hyperliquid and PolyLens Tax Guides">
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+      <a href="/hyperliquid-perps-tax">Hyperliquid Perps Tax Guide</a>
+      <a href="/hyperliquid-funding-tax">Hyperliquid Funding Tax Guide</a>
+      <a href="/hyperliquid-tax-loss-harvesting">HL Tax-Loss Harvesting</a>
+      <a href="/hyperliquid-form-8949-tax">HL Form 8949 Guide</a>
+      <a href="/hyperliquid-koinly-awaken-tax">HL Koinly &amp; Awaken Guide</a>
+      <a href="/hyperliquid-turbotax-txf">HL TurboTax TXF &amp; CoinLedger</a>
+      <a href="/hyperliquid-fee-deduction-tax">HL Fee Deduction Guide</a>
+      <a href="/hyperliquid-subaccounts-vaults-tax">HL Subaccounts &amp; Vaults Guide</a>
+      <a href="/hyperliquid-vs-cex-perps-tax">HL vs. CEX Perps Tax Guide</a>
+      <a href="/hyperliquid-spot-vs-perps-tax">HL Spot vs. Perps Tax Guide</a>
+      <a href="/hyperliquid-liquidations-tax">HL Liquidations Tax Guide</a>
+      <a href="/hyperliquid-hype-staking-rewards-tax">HYPE Staking Rewards Tax</a>
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-tax-loss-harvesting">Polymarket Loss Harvesting</a>
+      <a href="/x402-data">x402 Data APIs</a>
+      <a href="/">Wallet Audit</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · HYPE Staking Rewards Tax Guide · Informational perp &amp; funding ledger (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>
