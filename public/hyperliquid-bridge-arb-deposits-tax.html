@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid Arbitrum USDC Bridge Deposits &amp; Withdrawals Tax Guide — PolyLens</title>
+  <meta name="description" content="Learn why Arbitrum-to-Hyperliquid L1 USDC bridge deposits and withdrawals are non-taxable self-transfers, how to fix Koinly/CoinLedger missing-cost-basis errors, and how to export 2026 perp closedPnl &amp; hourly userFunding." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://polylens-zeta.vercel.app/hyperliquid-bridge-arb-deposits-tax" />
+  <meta property="og:title" content="Hyperliquid Arbitrum USDC Bridge Deposits &amp; Withdrawals Tax Guide (2026)" />
+  <meta property="og:description" content="Arbitrum USDC bridge deposits and withdrawals are non-taxable self-transfers—keep them out of Form 8949 while exporting realized perp closedPnl and hourly userFunding cleanly." />
+  <meta property="og:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://polylens-zeta.vercel.app/og-card.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; }
+    .guide-card { padding: 26px; margin-bottom: 18px; line-height: 1.7; }
+    .guide-card h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--text); }
+    .guide-card p { margin: 0 0 12px; color: var(--muted); }
+    .guide-card ul, .guide-card ol { margin: 0 0 12px; padding-left: 20px; color: var(--muted); }
+    .guide-card li { margin-bottom: 6px; }
+    .code-sample {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      margin: 12px 0;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table th { color: var(--text); font-weight: 600; }
+    .cmp-table td { color: var(--muted); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Are Arbitrum-to-Hyperliquid USDC bridge deposits and withdrawals taxable events?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Bridging native USDC from your Arbitrum wallet into your own Hyperliquid L1 account (and withdrawing USDC back to your Arbitrum wallet) is a non-taxable self-transfer because you retain beneficial ownership of the same USDC asset. The taxable events occur on Hyperliquid L1 when you realize perpetual closedPnl or settle hourly userFunding."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why do Koinly and CoinLedger show missing purchase history or fake gains on Hyperliquid bridge withdrawals?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When you sync only your Arbitrum wallet into Koinly or CoinLedger without matching your Hyperliquid L1 ledger, outgoing USDC sent to the Hyperliquid bridge contract looks like a disposal and incoming USDC withdrawn back to Arbitrum looks like an unexplained deposit with $0 cost basis. Matching bridge movements as internal transfers and importing your Hyperliquid realized PnL and funding CSV resolves the mismatch."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are Arbitrum ETH gas fees and the $1 USDC Hyperliquid withdrawal fee treated for taxes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Paying ETH gas on Arbitrum to approve or deposit into the bridge is a small disposal of ETH based on the ETH's cost basis versus its fair market value at the transaction timestamp. The flat $1 USDC Hyperliquid withdrawal fee is a transfer fee paid in USDC (generally ~$0 capital gain/loss on a $1-pegged stablecoin) and is separate from perp execution fees on userFillsByTime."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does PolyLens include Arbitrum bridge deposits or withdrawals in its Form 8949 and Koinly CSV exports?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. PolyLens exports only realized Hyperliquid perpetual closedPnl (net of USDC trading fees: netPnlUsdc = closedPnl - feeUsdc) and hourly userFunding settlements from Hyperliquid L1 into IRS Form 8949, TurboTax Desktop V042 .TXF (N711), Koinly (realized gain / reward / cost), Awaken (close_position / funding_payment), and CoinLedger (Income / Investment Loss), preventing non-taxable bridge transfers from inflating your taxable income."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" style="text-decoration:none; color:inherit;">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PolyLens</span>
+        <span class="brand-tag">HYPERLIQUID ARBITRUM BRIDGE TAX GUIDE</span>
+      </a>
+      <nav class="nav-tabs">
+        <a href="/" class="nav-btn" style="text-decoration:none;">Wallet Audit</a>
+        <a href="/tax-export" class="nav-btn" style="text-decoration:none;">Polymarket Tax</a>
+        <a href="/hyperliquid-tax-export" class="nav-btn active" style="text-decoration:none;">HL Tax CSV (15 USDC)</a>
+        <a href="/x402-data" class="nav-btn" style="text-decoration:none; color: var(--accent-2); font-weight:700;">x402 Data APIs ($0.02)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 28px 0 56px;">
+    <div class="guide-wrap">
+      <div class="hero" style="text-align:left; margin-bottom: 24px;">
+        <div class="pill">Arbitrum Bridge2 USDC · Non-Taxable Self-Transfers vs. Realized Perps PnL</div>
+        <h1>2026 <span class="gradient-text">Hyperliquid Arbitrum Bridge</span> Deposits &amp; Withdrawals Tax Guide</h1>
+        <p class="subtitle" style="margin: 10px 0 0; max-width: 100%;">
+          Depositing <strong>USDC</strong> from Arbitrum into Hyperliquid L1—or withdrawing profits back to Arbitrum—is a <strong>non-taxable self-transfer</strong>, not a taxable sale. Learn how to fix Koinly and CoinLedger <em>missing purchase history</em> alerts on bridge transactions while exporting every realized perp <code>closedPnl</code> and hourly <code>userFunding</code> event cleanly.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Preview Hyperliquid 2026 Perps CSV Free →</a>
+          <a href="/api/hl-tax-sample?format=form8949" download="polylens-hl-sample-form8949.csv" class="btn-secondary" style="text-decoration:none;">Sample Form 8949 CSV</a>
+          <a href="/api/hl-tax-sample?format=txf" download="polylens-hl-sample-turbotax.txf" class="btn-secondary" style="text-decoration:none;">Sample TurboTax .TXF</a>
+          <a href="/api/hl-tax-sample?format=koinly" download="polylens-hl-sample-koinly.csv" class="btn-ghost" style="text-decoration:none;">Sample Koinly CSV</a>
+          <a href="/api/hl-tax-sample?format=awaken" download="polylens-hl-sample-awaken.csv" class="btn-ghost" style="text-decoration:none;">Sample Awaken CSV</a>
+          <a href="/api/hl-tax-sample?format=coinledger" download="polylens-hl-sample-coinledger.csv" class="btn-ghost" style="text-decoration:none;">Sample CoinLedger CSV</a>
+        </div>
+      </div>
+
+      <section class="card guide-card">
+        <h2>1. Bridge Transfers vs. Taxable Hyperliquid L1 Events</h2>
+        <p>
+          Tax confusion starts when traders assume their net Arbitrum deposit-minus-withdrawal cash flow equals their taxable income—or when crypto tax apps treat the Arbitrum bridge contract as a third-party counterparty:
+        </p>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Transaction Type</th>
+              <th>US Tax Treatment</th>
+              <th>Form / Software Mapping</th>
+              <th>Why It Matters</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Arbitrum → Hyperliquid USDC Deposit</strong></td>
+              <td>Non-taxable self-transfer</td>
+              <td>Internal Transfer (excluded from Form 8949)</td>
+              <td>You still own the same USDC; basis carries over</td>
+            </tr>
+            <tr>
+              <td><strong>Hyperliquid → Arbitrum USDC Withdrawal</strong></td>
+              <td>Non-taxable self-transfer</td>
+              <td>Internal Transfer (excluded from Form 8949)</td>
+              <td>Prevents tax software from flagging $0 cost-basis income</td>
+            </tr>
+            <tr>
+              <td><strong>Arbitrum ETH Gas &amp; $1 USDC Withdrawal Fee</strong></td>
+              <td>Network / transfer fee</td>
+              <td>ETH gas disposal; $1 USDC transfer fee</td>
+              <td>Separate from perp trading execution fees</td>
+            </tr>
+            <tr>
+              <td><strong>Perpetual <code>closedPnl</code> (<code>userFillsByTime</code>)</strong></td>
+              <td>Realized Capital Gain / (Loss)</td>
+              <td>Form 8949 / TurboTax <code>N711</code> / Koinly <code>realized gain</code> / Awaken <code>close_position</code></td>
+              <td><code>netPnlUsdc = closedPnl - feeUsdc</code> is taxable even if left on L1</td>
+            </tr>
+            <tr>
+              <td><strong>Hourly <code>userFunding</code></strong></td>
+              <td>Funding Reward / Cost</td>
+              <td>Awaken <code>funding_payment</code> / Koinly <code>reward</code> or <code>cost</code> / CoinLedger <code>Income</code> or <code>Investment Loss</code></td>
+              <td>Realized hourly in USDC regardless of whether you withdraw</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card guide-card">
+        <h2>2. Fixing Koinly &amp; CoinLedger Missing-Cost-Basis Bridge Errors</h2>
+        <p>
+          If you imported your Arbitrum wallet via API into Koinly or CoinLedger, you will frequently see outgoing USDC to the Hyperliquid bridge marked as a <em>Send</em> and returning USDC marked as an unexplained <em>Deposit</em>. Leaving them unmatched creates phantom gains—especially if you deposited $10,000 USDC, made $4,000 in perp PnL, and withdrew $14,000 USDC back to Arbitrum:
+        </p>
+        <ul>
+          <li><strong>Step 1 — Create a dedicated Hyperliquid L1 wallet in your tax app:</strong> Treat Hyperliquid L1 as a separate self-custody wallet alongside your Arbitrum wallet so transfers between them pair up cleanly.</li>
+          <li><strong>Step 2 — Tag Arbitrum ↔ Hyperliquid USDC bridge flows as Internal Transfers:</strong> Match the Arbitrum bridge send against the Hyperliquid deposit (and the Hyperliquid withdrawal against the Arbitrum receipt) so neither side triggers a capital disposal or $0-basis warning.</li>
+          <li><strong>Step 3 — Import realized perp PnL &amp; hourly funding from PolyLens:</strong> Because the extra $4,000 USDC balance came from realized perpetual trades and funding—not from thin air—importing PolyLens's <code>realized gain</code> / <code>close_position</code> and <code>userFunding</code> rows reconciles your exact closing USDC balance on Hyperliquid L1.</li>
+        </ul>
+        <div class="code-sample"># Example: Reconciling Arbitrum Bridge + Hyperliquid L1 Balance (2026)
+1. Arbitrum Bridge Deposit -&gt; -10,000.00 USDC (Arbitrum) =&gt; +10,000.00 USDC (Hyperliquid L1) [Non-taxable Transfer]
+2. Hyperliquid Perp Closes -&gt; userFillsByTime netPnlUsdc = +3,850.00 USDC (closedPnl - feeUsdc) [Form 8949 / realized gain]
+3. Hourly Funding Settled  -&gt; userFunding net = +151.00 USDC [funding_payment / reward vs. cost]
+4. Bridge Withdrawal Fee   -&gt; -1.00 USDC withdrawal fee [Transfer Fee]
+5. Arbitrum Bridge Return  -&gt; -14,000.00 USDC (Hyperliquid L1) =&gt; +14,000.00 USDC (Arbitrum) [Non-taxable Transfer]
+=&gt; Ending L1 balance reconciles to $0.00 with zero missing-cost-basis warnings and exact $4,001.00 taxable activity!</div>
+      </section>
+
+      <section class="card guide-card">
+        <h2>3. Export Clean 2026 Hyperliquid Perps &amp; Funding Without Bridge Noise</h2>
+        <p>
+          PolyLens queries Hyperliquid L1 directly (<code>userFillsByTime</code>, hourly <code>userFunding</code>, and <code>clearinghouseState</code>), giving you an audit-ready derivatives ledger that stays completely free of non-taxable Arbitrum bridge deposits or withdrawals:
+        </p>
+        <ol>
+          <li><strong>Run a free 2026 scan:</strong> Paste 1 to 5 Hyperliquid wallet addresses (main wallet, subaccounts, or vaults) on <a href="/hyperliquid-tax-export">/hyperliquid-tax-export</a> to preview total realized <code>closedPnl</code>, deductible USDC fees, and net hourly funding.</li>
+          <li><strong>Inspect free sample exports:</strong> Check exact headers and mappings for <a href="/api/hl-tax-sample?format=form8949">IRS Form 8949 CSV</a>, <a href="/api/hl-tax-sample?format=txf">TurboTax V042 .TXF</a> (<code>N711</code>), <a href="/api/hl-tax-sample?format=koinly">Koinly CSV</a>, <a href="/api/hl-tax-sample?format=awaken">Awaken Tax CSV</a>, and <a href="/api/hl-tax-sample?format=coinledger">CoinLedger CSV</a>.</li>
+          <li><strong>Unlock full 2026 files:</strong> Pay <strong>15 USDC</strong> (single address) or <strong>29 USDC</strong> (2–5 wallet bundle) on Base or Polygon to download all 8 perp, funding, underwater harvest, and <code>CPA Summary TXT</code> exports.</li>
+        </ol>
+        <p class="small muted">
+          Disclaimer: PolyLens prepares informational Hyperliquid perpetuals and funding ledgers from public L1 endpoints and does not provide tax, legal, or CPA advice. Consult a qualified CPA regarding bridge transfer reconciliation and US derivatives tax reporting.
+        </p>
+        <div class="cta-row">
+          <a href="/hyperliquid-tax-export" class="btn-primary" style="text-decoration:none;">Export 2026 Hyperliquid Tax CSV →</a>
+          <a href="/hyperliquid-koinly-awaken-tax" class="btn-secondary" style="text-decoration:none;">HL Koinly &amp; Awaken Guide</a>
+          <a href="/hyperliquid-subaccounts-vaults-tax" class="btn-ghost" style="text-decoration:none;">HL Subaccounts &amp; Vaults Guide</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-cluster container">
+    <nav class="footer-links" aria-label="Hyperliquid and PolyLens Tax Guides">
+      <a href="/hyperliquid-tax-export">Hyperliquid Tax CSV</a>
+      <a href="/hyperliquid-perps-tax">Hyperliquid Perps Tax Guide</a>
+      <a href="/hyperliquid-funding-tax">Hyperliquid Funding Tax Guide</a>
+      <a href="/hyperliquid-tax-loss-harvesting">HL Tax-Loss Harvesting</a>
+      <a href="/hyperliquid-form-8949-tax">HL Form 8949 Guide</a>
+      <a href="/hyperliquid-koinly-awaken-tax">HL Koinly &amp; Awaken Guide</a>
+      <a href="/hyperliquid-turbotax-txf">HL TurboTax TXF &amp; CoinLedger</a>
+      <a href="/hyperliquid-fee-deduction-tax">HL Fee Deduction Guide</a>
+      <a href="/hyperliquid-subaccounts-vaults-tax">HL Subaccounts &amp; Vaults Guide</a>
+      <a href="/hyperliquid-vs-cex-perps-tax">HL vs. CEX Perps Tax Guide</a>
+      <a href="/hyperliquid-spot-vs-perps-tax">HL Spot vs. Perps Tax Guide</a>
+      <a href="/hyperliquid-liquidations-tax">HL Liquidations Tax Guide</a>
+      <a href="/hyperliquid-hype-staking-rewards-tax">HYPE Staking Rewards Tax</a>
+      <a href="/hyperliquid-bridge-arb-deposits-tax">HL Arbitrum Bridge Tax</a>
+      <a href="/tax-export">Polymarket Tax CSV</a>
+      <a href="/polymarket-tax-csv-koinly">Koinly CSV Guide</a>
+      <a href="/polymarket-form-8949-tax">IRS Form 8949 Guide</a>
+      <a href="/polymarket-coinledger-awaken-tax">CoinLedger &amp; Awaken Guide</a>
+      <a href="/polymarket-turbotax-txf">TurboTax .TXF Guide</a>
+      <a href="/polymarket-tax-loss-harvesting">Polymarket Loss Harvesting</a>
+      <a href="/x402-data">x402 Data APIs</a>
+      <a href="/">Wallet Audit</a>
+    </nav>
+    <div class="footer-meta">
+      <span>PolyLens · Hyperliquid Arbitrum Bridge Tax Guide · Informational perp &amp; funding ledger (not tax advice)</span>
+      <span class="mono small muted">Treasury: 0xcC52...7FF6</span>
+    </div>
+  </footer>
+</body>
+</html>

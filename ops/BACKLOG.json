@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01",
+  "updatedAt": "2027-01-02",
   "northStar": "Reach $100-$1,000+ monthly USDC revenue via 7 USDC Polymarket 2026 Tax CSV exports & SEO/distribution compounding",
   "items": [
     {
@@ -752,7 +752,7 @@
       "id": "hyperliquid-bridge-arb-deposits-tax-seo",
       "title": "Publish /hyperliquid-bridge-arb-deposits-tax SEO guide on Arbitrum USDC bridge deposits and withdrawals",
       "priority": "P2",
-      "status": "ready",
+      "status": "done",
       "category": "seo",
       "ownerFiles": [
         "public/hyperliquid-bridge-arb-deposits-tax.html",
@@ -843,6 +843,22 @@
       ],
       "acceptanceCriteria": "Serve /hyperliquid-hyperevm-transfers-tax explaining why HyperCore L1 to HyperEVM internal transfers are non-taxable self-transfers while HYPE gas fee disposals and perp closedPnl / hourly userFunding remain separate, with CTA to /hyperliquid-tax-export, indexed in sitemap.xml and llms.txt.",
       "revenueHypothesis": "Resolves HyperEVM bridge/transfer confusion for dual HyperCore perp + HyperEVM DeFi traders and converts them into 15/29 USDC /hyperliquid-tax-export buyers."
+    },
+    {
+      "id": "hyperliquid-cross-vs-isolated-margin-tax-seo",
+      "title": "Publish /hyperliquid-cross-vs-isolated-margin-tax SEO guide on cross vs isolated margin transfers and realized PnL",
+      "priority": "P2",
+      "status": "ready",
+      "category": "seo",
+      "ownerFiles": [
+        "public/hyperliquid-cross-vs-isolated-margin-tax.html",
+        "public/sitemap.xml",
+        "public/llms.txt",
+        "index.js",
+        "vercel.json"
+      ],
+      "acceptanceCriteria": "Serve /hyperliquid-cross-vs-isolated-margin-tax explaining why moving USDC margin between Hyperliquid cross and isolated margin modes is non-taxable while partial/full position closes settle realized closedPnl and USDC fees on userFillsByTime alongside hourly userFunding, with CTA to /hyperliquid-tax-export, indexed in sitemap.xml and llms.txt.",
+      "revenueHypothesis": "Captures leveraged Hyperliquid perp traders checking whether margin reallocations trigger tax events and converts them into 15/29 USDC /hyperliquid-tax-export buyers."
     },
     {
       "id": "custom-domain-dns-setup",

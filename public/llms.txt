@@ -17,6 +17,7 @@
 > Hyperliquid Spot vs Perps Tax Guide: https://polylens-zeta.vercel.app/hyperliquid-spot-vs-perps-tax
 > Hyperliquid Liquidations Tax Guide: https://polylens-zeta.vercel.app/hyperliquid-liquidations-tax
 > Hyperliquid HYPE Staking Rewards Tax Guide: https://polylens-zeta.vercel.app/hyperliquid-hype-staking-rewards-tax
+> Hyperliquid Arbitrum Bridge Deposits & Withdrawals Tax Guide: https://polylens-zeta.vercel.app/hyperliquid-bridge-arb-deposits-tax
 > Zero-KYC x402 B2B Data APIs ($0.02 USDC/call): https://polylens-zeta.vercel.app/x402-data
 > x402 Data Catalog JSON: https://polylens-zeta.vercel.app/api/x402/catalog
 > Koinly CSV Guide: https://polylens-zeta.vercel.app/polymarket-tax-csv-koinly
